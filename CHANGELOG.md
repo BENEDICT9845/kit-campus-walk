@@ -5,6 +5,8 @@
 - A button shows you as a walking person; the app still opens in your own eyes.
 - Smooth on phones: shadows, tree detail and the wider campus are now prepared in small pieces over many frames. Before, a long route preview redrew all shadows 144 times, each time in a single frame. Trees dissolve between detail levels instead of jumping.
 - Beyond the campus edge you now see where you are: 595 real houses with their heights and roofs, the palace, streets with tram tracks and kerbs, parked cars, street name signs, hedges, and the woods as woods. The mist at the edge is only knee-high.
+- The campus buildings look like themselves: red sandstone for the main building on Kaiserstraße, yellow brick, white bands, glass towers. 102 of the 142 numbered buildings follow open photos or map entries; 38 have no open source and stay plain on purpose.
+- Corrected heights: the main building (3 storeys), the mechanical engineering tower (31 m instead of 5 m), the new white building next to it, and the low halls behind them.
 - Lawns and groves on the Schlossplatz are green instead of paved.
 - Distant trees are flat pictures of the 3D trees, so most views draw fewer triangles than before.
 - The small grey line also shows the longest wait between two pictures.

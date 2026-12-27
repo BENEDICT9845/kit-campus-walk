@@ -67,7 +67,7 @@ A check runs on every pull request and tells you if a comma is missing or a poin
 
 - No build step and nothing to install: plain ES modules under `site/`. Start with `cd site && python3 -m http.server 8000`.
 - One draw call per kind of thing. Everything shares the light and shadow code in `engine/shade.js`.
-- A building front is a small block in `site/places/informatikom/city.js` (search for "Mensa extension" for an example). Hand-built parts live in their own file, like `site/places/campus/audimax.js`.
+- Most building fronts are one line in `data/campus_fronts.json`: wall colour, kind of windows, storeys, roof. Change it, run `python3 tools/campus_fronts.py && python3 tools/sizes.py`, and look. Please name the photo or map entry in "source". A few special fronts are small blocks in `site/places/informatikom/city.js` (search for "Mensa extension"). Hand-built parts live in their own file, like `site/places/campus/audimax.js`.
 - Before you send a change, run `python3 tools/check_data.py` and `python3 test/test_ui.py`. The limits in README.md must still pass.
 - Spread work over frames. If something has to be built, sorted or uploaded while the visitor walks, do a small piece per frame, and check it with `python3 tools/smooth.py`.
 - If a change can affect speed, say which phone you tried it on. The small grey line at the bottom left shows frames per second and loading time.

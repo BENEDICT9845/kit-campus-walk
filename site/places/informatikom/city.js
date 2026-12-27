@@ -4,6 +4,16 @@
 import * as T from 'three';
 import { material } from '../../engine/shade.js';
 import { b64 } from '../../engine/load.js';
+import { FRONTS } from './fronts.js';
+
+// Style codes (aS.x): 0 to 31 walls, 32 to 63 their roofs. From 64 on: campus buildings with their own front from
+// data/campus_fronts.json, walls 64 + row, roofs 160 + row; the row holds colours and measures (tools/campus_fronts.py).
+export const isRoof = s => (s > 63 ? s > 159 : s > 31);
+let fronts = null;
+function frontTex() {
+  if (!fronts) { const d = b64(FRONTS, Uint8Array); fronts = new T.DataTexture(d, 8, d.length / 32); fronts.needsUpdate = true; }
+  return fronts;
+}
 
 const VS = /* glsl */`
 attribute vec3 aN;attribute vec2 aU;attribute vec2 aS;attribute vec4 aF;
@@ -13,7 +23,8 @@ void main(){vP=position*uPS;vN=aN;vU=aU*0.02;vS=aS;vF=aF;gl_Position=projectionM
 
 const FS = /* glsl */`
 varying vec3 vP,vN;varying vec2 vU,vS;varying vec4 vF;
-uniform sampler2D uFar,uWide;uniform vec4 uBox;
+uniform sampler2D uFar,uWide,uFr;uniform vec4 uBox;
+vec4 fr(float r,int i){return texelFetch(uFr,ivec2(i,int(r+0.5)),0);}
 float bw(float x,float a,float b,float w){w=max(w,0.0005);return smoothstep(a-w,a+w,x)*(1.-smoothstep(b-w,b+w,x));}
 // window field: st in metres, cell size, share of the cell that is window; fades to its mean far away
 float win(vec2 s,vec2 cell,vec2 sh){vec2 g=s/cell,f=fract(g);vec2 a=(1.-sh)*0.5;
@@ -27,16 +38,17 @@ vec3 glassCol(vec3 N,vec2 id){
 }
 void main(){
   vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
-  float roof=step(31.5,vS.x),k=vS.x-32.*roof,H=vS.y*0.25;
+  float own=step(63.5,vS.x),roof=own>0.5?step(159.5,vS.x):step(31.5,vS.x),k=own>0.5?vS.x-64.-96.*roof:vS.x-32.*roof,H=vS.y*0.25;
   float u=vU.x,W=vU.y,v=vP.y;vec2 st=vec2(u,v);
   vec4 n1=texture2D(uNoise,st*0.37),n2=texture2D(uNoise,st*0.045+0.3);
   vec3 base=vec3(0.62,0.60,0.56);float w=0.;vec2 cell=vec2(3.,3.5);float sh=shadow(vP,N);
   if(roof>0.5){
     float flt=step(0.97,N.y);
-    vec3 a;
-    if(vF.a>0.002){                       // house with a known roof colour (around.bin): tiles on slopes, windows in tall ones
-      a=lin(vF.rgb);if(N.y<0.93){a*=0.8+0.3*step(0.5,fract(vP.y*3.3));a=mix(a,a*1.25,n2.g*0.5);
-        vec2 dq=vec2((vP.x*N.z-vP.z*N.x)/max(length(N.xz),0.2)/3.3,vP.y-H-0.9);float dx=fwidth(dq.x),on=step(12.,H)*step(N.y,0.86)*(1.-smoothstep(0.3,0.8,dx))*step(0.42,h1(vec2(floor(dq.x),floor(H*4.))));
+    vec3 a;vec4 rc=own>0.5?fr(k,6):vec4(vF.rgb,0.);float rk=floor(rc.a*255.+0.5);
+    if(own>0.5&&rk>2.5)a=lin(rc.rgb);     // metal or felt in a known colour
+    else if(own>0.5?rk>0.5:vF.a>0.002){                       // house with a known roof colour (around.bin): tiles on slopes, windows in tall ones
+      a=lin(rc.rgb);if(N.y<0.93){a*=0.8+0.3*step(0.5,fract(vP.y*3.3));a=mix(a,a*1.25,n2.g*0.5);
+        vec2 dq=vec2((vP.x*N.z-vP.z*N.x)/max(length(N.xz),0.2)/3.3,vP.y-H-0.9);float dx=fwidth(dq.x),on=max(step(12.,H),own)*step(N.y,0.86)*(1.-smoothstep(0.3,0.8,dx))*(own>0.5?step(1.5,rk):step(0.42,h1(vec2(floor(dq.x),floor(H*4.)))));
         a=mix(a,vec3(0.62,0.60,0.56),bw(fract(dq.x),0.3,0.7,dx)*bw(dq.y,0.,1.5,0.05)*on);a=mix(a,vec3(0.05,0.07,0.09),bw(fract(dq.x),0.37,0.63,dx)*bw(dq.y,0.2,1.3,0.05)*on);}
     }
     else if(k>2.5&&k<3.5){a=mix(vec3(0.185,0.058,0.042),vec3(0.27,0.092,0.062),n2.g);a*=0.8+0.3*step(0.5,fract(vP.y*3.3));a=mix(a,vec3(0.30,0.29,0.27),flt);}
@@ -50,7 +62,46 @@ void main(){
     a*=0.9+0.2*n1.r;
     gl_FragColor=vec4(fin(shade(a,N,sh,1.),vP),1.);return;
   }
-  if(vF.a>0.002){                       // house on or beyond the campus edge: real wall colour, windows by kind (around/build.py)
+  if(own>0.5){                          // campus building with its own front, drawn from its row in fronts.js
+    vec4 A=fr(k,0),B=fr(k,1),C=fr(k,2),D=fr(k,3)*255.,X=fr(k,4),E=fr(k,5)*255.,Z=fr(k,7);
+    float mt=floor(A.a*255.+0.5),fl=floor(B.a*255.+0.5),gk=floor(C.a*255.+0.5),pl=D.z*0.05,gh=E.x*0.05,ar=floor(E.y+0.5),mu=floor(E.w+0.5);
+    float shut=mod(fl,2.),cour=mod(floor(fl/2.),2.),corn=mod(floor(fl/4.),2.),dark=mod(floor(fl/8.),2.),strip=mod(floor(fl/16.),2.),pil=mod(floor(fl/32.),2.),blank=step(W,Z.a*63.75);
+    vec3 trim=lin(B.rgb),low=lin(C.rgb);base=lin(mix(A.rgb,Z.rgb,blank));
+    float y0=gk==1.||gk==3.?gh:pl,yr=H-y0-D.w*0.05,n=max(1.,floor(yr/max(D.y*0.025,1.)+0.5)),nx=max(1.,floor((W-0.6)/(D.x*0.05)+0.5));
+    cell=vec2(max(W-0.6,0.5)/nx,max(yr,1.5)/n);
+    vec2 q=vec2((u-0.3)/cell.x,(v-y0)/cell.y),f=fract(q);float fx=fwidth(q.x),fy=fwidth(q.y),fine=1.-smoothstep(0.05,0.2,fx),row=floor(q.y),px=fwidth(u)+0.0005,py=fwidth(v)+0.0005;
+    float on=step(0.,q.x)*step(q.x,nx)*step(0.,q.y)*step(q.y,n)*(1.-blank)*step(1.6,yr);
+    // the material: 1 ashlar, 2 brick, 3 panels, 4 ribbed sheet, 5 glass panels, 6 ashlar on rough blocks up to gh
+    if(gk==2.&&v<gh)base=low;
+    if((mt==1.||mt==6.)&&px<0.4){float big=mt==6.&&v<gh?1.:0.;vec2 bq=vec2(u,v)/mix(vec2(0.9,0.42),vec2(1.3,0.62),big);bq.x+=0.5*mod(floor(bq.y),2.);float jf=1.-smoothstep(0.12,0.45,max(px/0.9,py/0.42));
+      base*=1.+jf*(0.20*h1(floor(bq))-0.10-(0.13+0.2*big)*max(step(0.93,fract(bq.y)),step(0.965,fract(bq.x))));}
+    else if(mt==2.&&px<0.3){vec2 bq=vec2(u/0.25+0.5*floor(v/0.0833),v/0.0833);float jf=1.-smoothstep(0.15,0.5,max(px/0.25,py/0.0833));
+      base*=1.-0.2*jf*max(step(0.88,fract(bq.y)),step(0.95,fract(bq.x)));base*=1.+(0.12*h1(floor(vec2(u/0.5,v/0.25)))-0.06)*(1.-smoothstep(0.2,0.6,px*2.));}
+    else if(mt==3.||mt==5.){base*=0.97+0.06*h1(floor(q));base*=1.-0.35*fine*max(1.-bw(f.x,0.008,0.992,fx),1.-bw(f.y,0.008,0.992,fy));}
+    else if(mt==4.)base*=1.-0.22*step(0.6,fract(u/0.3))*(1.-smoothstep(0.2,0.6,px/0.3));
+    // rows of windows, with round tops where the building has them
+    float hw=(X.y-X.x)*0.5*cell.x,dx=(f.x-(X.x+X.y)*0.5)*cell.x,isA=ar==1.||(ar==2.&&row<0.5)||(ar==3.&&row>n-1.5)?1.:0.;
+    float s=E.z*0.01,cy=f.y*cell.y,yb=X.z*cell.y,yt=X.w*cell.y-isA*(hw-sqrt(max(hw*hw-dx*dx,0.))),yo=X.w*cell.y+s-isA*(hw+s-sqrt(max((hw+s)*(hw+s)-dx*dx,0.))),near=1.-smoothstep(0.25,0.7,fx);
+    w=on*bw(dx,-hw,hw,px)*bw(cy,yb,yt,py);
+    base=mix(base,trim,on*bw(dx,-hw-s,hw+s,px)*bw(cy,yb-s,yo,py)*step(0.02,s)*near);
+    if(shut>0.5)base=mix(base,trim*(1.-0.15*step(0.5,fract(v*9.))*fine),on*bw(cy,yb,X.w*cell.y,py)*bw(abs(dx),hw+0.06,hw*1.85,px)*near);
+    if(w>0.&&fx<0.16){                  // glazing bars, only where they are wide enough to see
+      float nm=mod(mu,8.)+1.,ny=floor(mu/8.)+1.,bx=0.035*nm/max(hw*2.,0.1),bar=1.-bw(dx,-hw+0.06,hw-0.06,px)*bw(cy,yb+0.06,yt-0.06,py);
+      if(nm>1.5)bar=max(bar,bw(fract((dx/max(hw,0.05)*0.5+0.5)*nm+0.5),0.5-bx,0.5+bx,px*nm/max(hw*2.,0.1))*step(hw*2./nm*0.5,hw-abs(dx)));
+      if(ny>1.5){float wy=(cy-yb)/max(X.w*cell.y-yb,0.1),by=0.035*ny/max(X.w*cell.y-yb,0.1);bar=max(bar,bw(fract(wy*ny+0.5),0.5-by,0.5+by,py*ny/max(X.w*cell.y-yb,0.1))*step(0.5/ny,wy)*step(wy,1.-0.5/ny));}
+      bar*=w*(1.-smoothstep(0.04,0.16,fx));base=mix(base,dark>0.5?vec3(0.10,0.105,0.11):vec3(0.76,0.76,0.73),bar);w*=1.-bar;}
+    w=mix(w,on*(X.y-X.x)*(X.w-X.z),smoothstep(0.4,1.,max(fx,fy)));
+    if(cour>0.5&&fy<0.4)base=mix(base,trim*0.94,(1.-w)*on*step(0.5,q.y)*step(q.y,n-0.5)*bw(fract(f.y+0.5),0.5-0.13/cell.y,0.5+0.13/cell.y,fy)*(1.-smoothstep(0.1,0.4,fy)));
+    if(pil>0.5)base=mix(base,trim,on*(1.-w)*(1.-bw(f.x,0.06,0.94,fx)));
+    if(corn>0.5){base=mix(base,trim,bw(v,H-0.5,H+0.1,0.03));base*=1.-0.35*bw(v,H-0.68,H-0.5,0.03);}
+    if(gk==1.&&v<gh){float b=u/max(cell.x,2.2),bw_=fwidth(b);w=bw(fract(b),0.04,0.96,bw_)*bw(v,0.15,gh-0.45,0.03)*step(0.2,H-gh);w*=1.-bw(v,2.35,2.45,0.02)*(1.-smoothstep(0.05,0.2,bw_));base=v>gh-0.45?base:low;}   // glazed ground floor
+    if(gk==3.&&v<gh){float b=u/max(cell.x*2.,5.);base=mix(low*0.45,base,max(1.-bw(fract(b),0.06,0.94,fwidth(b)),step(gh-0.5,v)));w=0.;}      // set back behind columns
+    if(strip*blank>0.5&&W>5.){w=bw(u,W*0.5-1.1,W*0.5+1.1,px)*bw(v,max(y0,1.),H-0.6,0.03);float r=bw(f.y,0.,0.12,fy)*0.8;base=mix(base,trim,w*r);w*=1.-r;}   // stair window from bottom to top
+    if((gk==0.||gk==2.)&&v<pl)base=low*(0.94+0.12*h1(floor(vec2(u/1.1,1.))));
+    if(mt==5.)w=max(w,0.22);
+    if(v>H+0.1)w=0.;                    // gables
+  }
+  else if(vF.a>0.002){                       // house on or beyond the campus edge: real wall colour, windows by kind (around/build.py)
     float c=floor(vF.a*255.+0.5),shop=step(7.5,c),t=c-8.*shop,g0=shop>0.5?3.9:(t<1.5?1.2:0.5);base=lin(vF.rgb);vec3 pale=mix(base,vec3(0.74,0.72,0.67),0.55);
     float fl=t<1.5?3.75:(t<2.5?3.0:3.5),n=max(1.,floor((H-g0-0.5)/fl+0.5));cell=vec2(t<1.5?2.5:(t<2.5?2.9:1.8),max(2.4,(H-g0-0.4)/n));
     vec2 g=vec2(u+0.3,v-g0),q=g/cell,f=fract(q);float fx=fwidth(q.x),fy=fwidth(q.y),fine=1.-smoothstep(0.05,0.22,fx),on=step(g0,v)*step(v,H-0.35);
@@ -73,23 +124,21 @@ void main(){
     if(v>H+0.1&&t<4.5)w=0.;
   }
   else if(k<0.5){base=vec3(0.60,0.58,0.53);cell=vec2(2.7,3.4);w=H>4.5?win(st,cell,vec2(0.58,0.46)):0.;}
-  else if(k<1.5){                       // 30.50 library tower: precast frame, deep bays
-    cell=vec2(3.0,3.44);vec2 g=st/cell,f=fract(g);float fx=fwidth(g.x),fy=fwidth(g.y);float far=smoothstep(0.35,0.9,max(fx,fy));
-    base=vec3(0.74,0.63,0.46);
-    float rib=1.-bw(f.x,0.085,0.915,fx);float beam=1.-bw(f.y,0.07,0.93,fy);
-    vec3 inner=vec3(0.50,0.41,0.29);                                       // recessed panel
-    float wn=bw(f.x,0.14,0.86,fx)*bw(f.y,0.40,0.88,fy);
-    vec3 c=mix(inner,base*1.08,max(rib,beam));
-    c*=1.-0.5*bw(f.x,0.085,0.26,fx)*(1.-beam);c*=1.-0.4*bw(f.y,0.80,0.93,fy)*(1.-rib);                             // shadow inside the bay
-    base=mix(c,mix(inner,base,0.5),far*0.6);w=wn*(1.-far)*0.4+far*0.12;
-    if(v>H-2.6){base=vec3(0.74,0.63,0.46);w=0.;}
+  else if(k<1.5){                       // 30.50 library tower: washed concrete panels between thin upright fins, two rows of windows half way up (photo of 2012)
+    cell=vec2(2.1,3.44);vec2 g=st/cell,f=fract(g);float fx=fwidth(g.x),fy=fwidth(g.y),far=smoothstep(0.35,0.9,max(fx,fy)),row=floor(g.y);
+    vec3 pan=vec3(0.43,0.335,0.205)*(0.86+0.28*texture2D(uNoise,st*0.9).g)*(0.95+0.1*h1(floor(g)));
+    float fin=1.-bw(f.x,0.075,0.925,fx),seam=1.-bw(f.y,0.03,0.97,fy);
+    base=mix(pan,vec3(0.10,0.085,0.07),seam*(1.-far));base*=1.-0.35*bw(f.x,0.075,0.17,fx)*(1.-far);
+    float on=step(6.5,row)*step(row,8.5)+step(row,0.5);w=on*bw(f.x,0.1,0.9,fx)*bw(f.y,0.30,0.86,fy);w=mix(w,0.4*on,far);
+    base=mix(base,vec3(0.60,0.59,0.55),mix(fin,0.15,far));
   }
-  else if(k<2.5){                       // 30.51 library: white, big openings over a colonnade
-    base=vec3(0.80,0.80,0.78);cell=vec2(5.75,4.55);
-    if(v<4.7){vec2 g=vec2(u/5.75,v/4.7);float col=bw(fract(g.x),0.06,0.94,fwidth(g.x));w=col*step(v,4.25)*0.999;base=vec3(0.78,0.78,0.76);}
-    else{vec2 s2=st-vec2(0.,4.7);w=win(s2,cell,vec2(0.80,0.52));vec2 f=fract(s2/cell);
-      w*=1.-0.9*(bw(f.x,0.355,0.375,fwidth(s2.x)/cell.x)+bw(f.x,0.625,0.645,fwidth(s2.x)/cell.x))*(1.-smoothstep(0.02,0.1,fwidth(s2.x)/cell.x));
-      if(v>H-1.0)w=0.;}
+  else if(k<2.5){                       // 30.51 library: pale stone, big openings over a colonnade
+    base=vec3(0.72,0.655,0.53);cell=vec2(5.75,4.55);vec2 bq=vec2(u/0.6+0.5*mod(floor(v/0.25),2.),v/0.25);float jf=1.-smoothstep(0.12,0.45,max(fwidth(bq.x),fwidth(bq.y)));
+    base*=1.+jf*(0.08*h1(floor(bq))-0.04-0.12*max(step(0.92,fract(bq.y)),step(0.97,fract(bq.x))));
+    float east=step(0.7,N.x);vec2 s2=vec2(u-0.6,v-(east>0.5?10.6:1.1)),q=s2/vec2(5.75,east>0.5?4.4:4.75),f=fract(q);cell.y=4.6;float fx=fwidth(q.x),fy=fwidth(q.y);
+    if(east>0.5&&v<9.9){float c=bw(fract(u/5.75),0.09,0.91,fwidth(u)/5.75);base=mix(base,vec3(0.17,0.155,0.13),c*step(v,9.3));w=c*max(bw(v,0.2,3.6,0.03),bw(v,5.2,8.2,0.03))*bw(fract(u/1.44),0.08,0.92,fwidth(u)/1.44)*0.8;}   // open two-storey hall
+    else{w=bw(f.x,0.12,0.90,fx)*bw(f.y,0.24,0.88,fy)*step(east>0.5?10.6:1.1,v)*step(v,east>0.5?19.4:H-1.2);w*=1.-step(45.,vP.x)*(1.-east);      // the long sides are blank next to the entrance
+      w*=1.-(bw(f.x,0.36,0.40,fx)+bw(f.x,0.62,0.66,fx))*(1.-smoothstep(0.02,0.1,fx));}
   }
   else if(k<3.5){                       // 01.12 Studentenhaus: white render, rows of tall windows, stone plinth
     base=v<1.2?vec3(0.50,0.46,0.40):vec3(0.82,0.81,0.77);cell=vec2(2.55,3.75);vec2 g=st-vec2(0.4,1.5);
@@ -132,7 +181,7 @@ void main(){
   }
   else if(k<9.5){base=vec3(0.56,0.54,0.50);cell=vec2(2.4,4.0);w=H>5.?win(st,cell,vec2(0.84,0.56)):0.;}
   else if(k<10.5){                      // Mensa extension (1989): banded brick, square windows in magenta frames
-    float bnd=fract(v/1.2);base=mix(vec3(0.46,0.27,0.21),vec3(0.58,0.40,0.31),step(0.34,bnd));
+    float bnd=fract(v/1.2);base=mix(vec3(0.33,0.17,0.135),vec3(0.42,0.26,0.20),step(0.34,bnd));
     base=mix(base,vec3(0.33,0.15,0.13),bw(bnd,0.30,0.38,fwidth(v)/1.2));
     vec2 bq=vec2(u/0.25+0.5*floor(v/0.0833),v/0.0833);float jf=1.-smoothstep(0.15,0.5,max(fwidth(bq.x),fwidth(bq.y)));
     base*=1.-0.2*jf*max(step(0.90,fract(bq.y)),step(0.955,fract(bq.x)));
@@ -172,7 +221,9 @@ void main(){
       float door=step(ax,1.15)*step(v,top)*step(0.05,v)*inr;float fr=door*(1.-step(ax,1.02)*step(v,top-0.13));
       float mull=door*max(step(abs(ax-0.0),0.04),bw(v,2.95,3.05,0.01));
       base=mix(base,vec3(0.36,0.42,0.44),max(fr,mull));w=door*(1.-max(fr,mull));cell=vec2(3.5,9.);
-      float sgn=bw(v,4.55,4.95,0.02)*step(abs(du),4.6);base=mix(base,vec3(0.80,0.79,0.75),sgn);}
+      float sgn=bw(v,4.55,4.95,0.02)*step(abs(du),4.6);base=mix(base,vec3(0.80,0.79,0.75),sgn);
+      // tall narrow windows left and right of the entrance
+      float sd=(abs(du)-6.4)/3.7,sx=fract(sd),sw=step(0.,sd)*step(abs(du),min(W*0.5-0.8,17.)),ex=fwidth(u)/3.7;base=mix(base,vec3(0.36,0.36,0.34),sw*bw(sx,0.,0.42,ex)*bw(v,0.45,3.75,0.03));w=max(w,sw*bw(sx,0.055,0.365,ex)*bw(v,0.62,3.58,0.03));}
     else{vec2 g=st-vec2(0.8,1.0);cell=vec2(3.2,6.);w=bw(fract(g.x/cell.x),0.3,0.7,fwidth(g.x)/cell.x)*bw(v,1.0,3.4,0.03);}
   }
   else if(k>19.5&&k<20.5){              // high-rise west of Durlacher Tor: pale front, salmon panels between the window bands
@@ -213,7 +264,7 @@ export function buildCity(data, farTex, part) {
   g.setAttribute('aS', new T.BufferAttribute(arr(c.s, Uint8Array), 2));
   if (c.f) g.setAttribute('aF', new T.BufferAttribute(c.f, 4, true));     // wall and roof colour; the core and campus parts get theirs from around.bin later
   g.setIndex(new T.BufferAttribute(arr(c.i, c.wide ? Uint32Array : Uint16Array), 1));
-  const mat = material({ name: 'city', vs: VS, fs: FS, side: T.DoubleSide, uniforms: { uFar: { value: farTex }, uPS: { value: c.ps || 0.02 } } });
+  const mat = material({ name: 'city', vs: VS, fs: FS, side: T.DoubleSide, uniforms: { uFar: { value: farTex }, uFr: { value: frontTex() }, uPS: { value: c.ps || 0.02 } } });
   mat.defaultAttributeValues.aF = [0, 0, 0, 0];
   const m = new T.Mesh(g, mat); m.frustumCulled = false; m.name = 'city';
   // the depth pass needs the same int16 scaling

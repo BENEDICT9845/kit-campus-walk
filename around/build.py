@@ -267,7 +267,7 @@ def paint_mesh(p, s, i, scale, styles_ok):
     for t, k in zip(*etree.query([Point(x, z) for x, z in c[:, [0, 2]]], predicate='within')):
         v = i[t]
         st = s[v[0], 0]
-        if st % 32 not in styles_ok:
+        if st > 63 or st % 32 not in styles_ok:       # from 64 on: campus buildings with their own front (tools/campus_fronts.py)
             continue
         wall, roof, _ = edge[k][1]
         f[v] = wall if st < 32 else (*roof, 1)
@@ -278,7 +278,8 @@ dropped_tris = 0
 for k in range(head['parts']):
     p, s, i = A[f'cp{k}'], A[f'cs{k}'], A[f'ci{k}'].reshape(-1, 3)
     c = p.reshape(-1, 3)[i].mean(1) * head['ps']
-    st = s.reshape(-1, 2)[i[:, 0], 0] % 32
+    st = s.reshape(-1, 2)[i[:, 0], 0]
+    st = np.where(st < 64, st % 32, 0)
     ok = contains_xy(keep, c[:, 0], c[:, 2]) | np.isin(st, (22, 23))
     dropped_tris += int((~ok).sum())
     i = i[ok]

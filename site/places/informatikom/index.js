@@ -13,7 +13,7 @@ import { buildAudimax } from '../campus/audimax.js';
 import { buildProps } from '../campus/props.js';
 import { buildAround, drawInView } from '../campus/around.js';
 import { buildGround, contactShadows } from './ground.js';
-import { buildCity } from './city.js';
+import { buildCity, isRoof } from './city.js';
 import { buildKOM, K, toWorld } from './building.js';
 import { buildFurniture } from './furniture.js';
 import { buildLife } from './life.js';
@@ -21,9 +21,9 @@ import { grassCards } from './plants.js';
 
 export const info = {
   title: 'KIT Campus Süd',
-  files: { data: ['places/informatikom/data.json', 249123], far: ['places/informatikom/far.webp', 410042], nav: ['places/campus/nav.json', 77530], area: ['places/campus/area.json', 60959],
-    bin: ['places/campus/campus.bin', 861954, ['places/campus/campus.binz', 325159]], wide: ['places/campus/wide.webp', 312412], mask: ['places/campus/mask.webp', 112074],
-    around: ['places/campus/around.bin', 755592, ['places/campus/around.binz', 256273]], aroundPhoto: ['places/campus/around.webp', 111834] },
+  files: { data: ['places/informatikom/data.json', 249123], far: ['places/informatikom/far.webp', 410042], nav: ['places/campus/nav.json', 77522], area: ['places/campus/area.json', 60959],
+    bin: ['places/campus/campus.bin', 820646, ['places/campus/campus.binz', 315638]], wide: ['places/campus/wide.webp', 312412], mask: ['places/campus/mask.webp', 112074],
+    around: ['places/campus/around.bin', 746948, ['places/campus/around.binz', 255741]], aroundPhoto: ['places/campus/around.webp', 111834] },
   // start: where the reference photo "A" was taken, looking at the entrance
   start: { x: 137, z: 100, bearing: 22 * Math.PI / 180, pitch: 0.09 },
   eye: 1.65,
@@ -35,7 +35,7 @@ export function wallSegments(c) {
   const arr = (v, C) => (typeof v === 'string' ? b64(v, C) : v);
   const P = arr(c.p, Int16Array), S = arr(c.s, Uint8Array), I = arr(c.i, c.wide ? Uint32Array : Uint16Array), k = c.ps || 0.02, out = [];
   for (let t = 0; t < I.length; t += 3) {
-    if (S[I[t] * 2] > 31) continue;
+    if (isRoof(S[I[t] * 2])) continue;
     for (let e = 0; e < 3; e++) { const a = I[t + e], b = I[t + (e + 1) % 3]; if (P[a * 3 + 1] * k < 0.6 && P[b * 3 + 1] * k < 0.6) { const ax = P[a * 3] * k, az = P[a * 3 + 2] * k, bx = P[b * 3] * k, bz = P[b * 3 + 2] * k; if (Math.hypot(ax - bx, az - bz) > 0.05) out.push([ax, az, bx, bz]); } }
   }
   return out;
