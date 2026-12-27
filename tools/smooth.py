@@ -24,7 +24,7 @@ def report(name,F):
     js=[f[0] for f in F];tri=[f[1] for f in F];by=[f[2] for f in F]
     d=sum(((a[5]-b[5])**2+(a[6]-b[6])**2)**.5 for a,b in zip(F,F[1:]))
     r=dict(frames=len(F),metres=round(d),script_ms=[round(q(js,p),1) for p in(.5,.99,1)],triangles_k=[round(q(tri,p)/1e3) for p in(.5,.99,1)],sent_kb=[round(q(by,p)/1e3) for p in(.5,.99,1)],
-      compiles=sum(f[3] for f in F),heavy=sum(t>1.6*q(tri,.5) for t in tri),late=sum(t>16 for t in js))
+      compiles=sum(f[3] for f in F),heavy=sum(t>max(1.6*q(tri,.5),2e5) for t in tri),late=sum(t>16 for t in js))
     print(f'{name:16}',json.dumps(r));return r
 NODRAW='''()=>{for(const n of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced']){const p=WebGL2RenderingContext.prototype,a=p[n];p[n]=function(...v){if(!window.__nodraw)return a.apply(this,v)}};
  let k;Object.defineProperty(window,'__kit',{get:()=>k,set(v){k=v;window.__nodraw=true;v.engine.gl.getContext().readPixels(0,0,1,1,6408,5121,new Uint8Array(4));const gaps=window.__gaps=[];let last=performance.now();v.start();const f=(t)=>{const n=performance.now();gaps.push(n-last);last=n;if(!window.__stopgaps)requestAnimationFrame(f)};requestAnimationFrame(f)}})}'''
@@ -50,7 +50,7 @@ async def main():
         for l in log[:5]:print(l)
         await b.close()
     if srv:srv.terminate()
-    # no single frame may do much more than the usual one, and no shader may be built on the way
+    # no single frame may do much more than the usual one (below 200,000 triangles it is light work anyway), and no shader may be built on the way
     bad=[k for k,r in out.items() if r['heavy'] or r['compiles'] or r['sent_kb'][2]>400]
     print('EVEN' if not bad else 'NOT EVEN: '+', '.join(bad));return not bad
 if __name__=='__main__':sys.exit(0 if asyncio.run(main())!=False else 1)

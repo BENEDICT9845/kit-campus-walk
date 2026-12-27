@@ -1,7 +1,7 @@
 # Shared test helpers: local server, headless Chromium with software GL, calibrated photo cameras.
 import asyncio,json,math,os,subprocess,sys,time,socket
 import numpy as np
-ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PORT=8795
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));PORT=int(os.environ.get('KIT_PORT',8795))   # another port lets two tests run side by side
 # calibrated reference cameras: x, z, heading of the pano centre, tilt (deg), eye height; h0 = heading assumed by ref/ cuts
 POSE=dict(A=(133.38,83.54,359.45,-2.52,-0.19,1.63,358),E=(132.41,101.65,2.39,-2.52,-0.19,1.63,4),C=(129.07,130.06,16.46,-2.52,-0.19,1.63,12),B=(134.7,52.6,1.5,-2.52,-0.19,1.63,0),D=(134.2,68.0,3.5,-2.52,-0.19,1.63,2))
 def photo_cam(n,b,up=8,fov=75,w=1100,h=825):
