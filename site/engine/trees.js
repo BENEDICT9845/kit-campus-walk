@@ -88,7 +88,7 @@ void main(){
   vF=vec2(2.,-1.);
 #if defined(USE_INSTANCING)&&!defined(DEPTH)
   float vd=distance(instanceMatrix[3].xz,uVis);
-  if(iF.x>0.)vF.x=smoothstep(iF.x-2.,iF.x+2.,vd);if(iF.y>0.)vF.y=smoothstep(iF.y-2.,iF.y+2.,vd);
+  if(iF.x>0.)vF.x=smoothstep(iF.x-1.5,iF.x+1.5,vd);if(iF.y>0.)vF.y=smoothstep(iF.y-1.5,iF.y+1.5,vd);
   if(vF.x<=0.||vF.y>=1.){gl_Position=vec4(2.,2.,2.,1.);return;}
 #endif
   vP=w.xyz;vN=normalize(mat3(WMAT)*normal);vC=aC;vU=uv;vT=iT;
@@ -151,7 +151,7 @@ export function buildForest(list, species, mats, lodOf) {
 // instanced draw call. The levels are sorted again one species per frame, never all at once, and only
 // the used part of a buffer is sent. Near a border a tree is listed in both levels and dissolves.
 // With `pause` (an async function) the shapes are made one at a time and a promise is returned.
-export function buildForestDynamic(list, species, mats, { r = [30, 72, 160, 340], cap = [40, 120], pause = null } = {}) {
+export function buildForestDynamic(list, species, mats, { r = [28, 66, 150, 330], cap = [40, 120], pause = null } = {}) {
   const group = new T.Group(); group.name = 'trees';
   const N = list.length, M = new Float32Array(N * 16), tint = new Float32Array(N * 3), o = new T.Object3D();
   const kinds = new Map(), jobs = [];
@@ -182,7 +182,7 @@ export function buildForestDynamic(list, species, mats, { r = [30, 72, 160, 340]
   // slack: how far the visitor may move before this species is sorted again
   function sort(k, x, z, slack) {
     for (const row of k.meshes) for (const m of row) if (m) m.count = 0;
-    const w = 2 + slack, free = (lod, i) => { const row = k.meshes[lod], m = row[row[1] ? i % 2 : 0]; return m.count < m.userData.cap ? m : null; };
+    const w = 1.5 + slack, free = (lod, i) => { const row = k.meshes[lod], m = row[row[1] ? i % 2 : 0]; return m.count < m.userData.cap ? m : null; };
     for (const i of k.items) {
       const d = Math.hypot(list[i].x - x, list[i].z - z); if (d > r[3] + w) continue;
       let lod = d < r[0] ? 0 : d < r[1] ? 1 : d < r[2] ? 2 : 3; const want = lod; let m = null;
@@ -200,11 +200,11 @@ export function buildForestDynamic(list, species, mats, { r = [30, 72, 160, 340]
     group.userData.tris = all.reduce((a, q) => a + q.tris, 0);
   }
   // everything at once: at the start and after a jump to another place
-  function update(x, z) { lx = x; lz = z; next = all.length; for (const k of all) sort(k, x, z, 5); }
+  function update(x, z) { lx = x; lz = z; next = all.length; for (const k of all) sort(k, x, z, 1.2); }
   // a little per frame while walking; true when it did some work. speed in metres per second
   function step(x, z, speed) {
-    if (next >= all.length) { const d = Math.hypot(x - lx, z - lz); if (d < 2) return false; if (d > 40) { update(x, z); return true; } lx = x; lz = z; next = 0; }
-    sort(all[next++], x, z, 2.2 + speed * 0.45); return true;
+    if (next >= all.length) { const d = Math.hypot(x - lx, z - lz); if (d < 1) return false; if (d > 40) { update(x, z); return true; } lx = x; lz = z; next = 0; }
+    const fast = speed > 6; sort(all[next++], x, z, 1.2 + speed * (fast ? 0.25 : 0.4)); if (fast && next < all.length) sort(all[next++], x, z, 1.2 + speed * 0.25); return true;
   }
   const forest = { group, update, step, count: N };
   if (!pause) { for (const j of jobs) j(); return forest; }

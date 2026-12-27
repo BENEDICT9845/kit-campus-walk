@@ -157,7 +157,7 @@ export async function build(ctx, step) {
       const tr = bin.tr, more = [];
       for (let i = 0; i < tr.length; i += 5) { const kind = tr[i + 4], s = (i * 7919 % 500) / 500, t = tints[kind]; more.push({ x: tr[i] / 10, z: tr[i + 1] / 10, h: tr[i + 2] / 10, r: tr[i + 3] / 10, kind, rot: s * 6.283, tint: [t[0] * (0.9 + s * 0.2), t[1] * (0.92 + ((i * 31) % 10) * 0.016), t[2] * (0.85 + s * 0.3)] }); }
       addCrowns(more, species); await pause();
-      const f2 = await buildForestDynamic(more, species, mats, { cap: [24, 80], r: [26, 60, 140, 300], pause }); f2.group.updateMatrixWorld(true); scene.add(f2.group);
+      const f2 = await buildForestDynamic(more, species, mats, { cap: [24, 80], r: [24, 54, 130, 300], pause }); f2.group.updateMatrixWorld(true); scene.add(f2.group);
       for (const m of f2.group.children) { warm(m); await pause(); }
       f2.update(walker.st.x, walker.st.z); forest2 = f2; await pause();
       if (bin.pr) { const p = await buildProps(bin.pr, pause); p.group.updateMatrixWorld(true); scene.add(p.group); for (const m of p.group.children) { warm(m); await pause(); } props = p; posts.push(...p.posts); props.update(walker.st.x, walker.st.z); }
