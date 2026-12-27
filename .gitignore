@@ -7,3 +7,5 @@ shots/
 __pycache__/
 data/lod2/
 wide/trees_cache.npy
+
+around/cache/

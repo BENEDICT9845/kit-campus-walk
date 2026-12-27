@@ -11,6 +11,7 @@ import { createGuide, edgeMarks } from '../../engine/guide.js';
 import { createSigns } from '../../engine/signs.js';
 import { buildAudimax } from '../campus/audimax.js';
 import { buildProps } from '../campus/props.js';
+import { buildAround, drawInView } from '../campus/around.js';
 import { buildGround, contactShadows } from './ground.js';
 import { buildCity } from './city.js';
 import { buildKOM, K, toWorld } from './building.js';
@@ -21,7 +22,8 @@ import { grassCards } from './plants.js';
 export const info = {
   title: 'KIT Campus Süd',
   files: { data: ['places/informatikom/data.json', 249123], far: ['places/informatikom/far.webp', 410042], nav: ['places/campus/nav.json', 77530], area: ['places/campus/area.json', 60959],
-    bin: ['places/campus/campus.bin', 1526958, ['places/campus/campus.binz', 570157]], wide: ['places/campus/wide.webp', 312412], mask: ['places/campus/mask.webp', 110220] },
+    bin: ['places/campus/campus.bin', 861954, ['places/campus/campus.binz', 325159]], wide: ['places/campus/wide.webp', 312412], mask: ['places/campus/mask.webp', 112074],
+    around: ['places/campus/around.bin', 755592, ['places/campus/around.binz', 256273]], aroundPhoto: ['places/campus/around.webp', 111834] },
   // start: where the reference photo "A" was taken, looking at the entrance
   start: { x: 137, z: 100, bearing: 22 * Math.PI / 180, pitch: 0.09 },
   eye: 1.65,
@@ -64,7 +66,7 @@ export async function build(ctx, step) {
   const holes = [[136.55, 78.6], [136.4, 95.9], [146.35, 112.15], [155.9, 114.0], [162.0, 107.0], [138.2, 60.5]];
   scene.add(buildGround(data, far, holes));
   await step('city');
-  scene.add(buildCity(data, far));
+  const cities = { core: buildCity(data, far) }; scene.add(cities.core);
   await step('building');
   const kom = buildKOM(); scene.add(kom.group);
   await step('street');
@@ -113,19 +115,19 @@ export async function build(ctx, step) {
   }), U, aniso);
   scene.add(signs.mesh);
   const detail = [kom.group, fur.group];
-  let forest2 = null, props = null, turn = 0, px = 1e9, pz = 1e9;
+  let forest2 = null, props = null, around = null, turn = 0, px = 1e9, pz = 1e9;
   return {
     colliders: { walls, posts }, crowns, labels, nav, guide, signs, life,
     // st: the visitor. Keeps tree detail, shadows and hand-built detail centred on where the visitor is.
     // Each frame does one small piece of that work, so walking, running and the preview stay even.
     update(dt, time, st) {
-      life.update(dt, time, st);
+      life.update(dt, time, st); if (around) around.tick(dt);
       if (!st) return;
       U.uVis.value.set(st.x, st.z);
       const v = Math.hypot(st.vx, st.vz), moved = Math.hypot(st.x - px, st.z - pz), [near, far] = sh.areas;
       const dn = Math.hypot(st.x - near.x, st.z - near.z), df = Math.hypot(st.x - far.x, st.z - far.z);
       if (moved > 3) {
-        px = st.x; pz = st.z; if (props) props.update(st.x, st.z);
+        px = st.x; pz = st.z; if (props) props.update(st.x, st.z); if (around) around.update(st.x, st.z);
         const off = (st.x < 44 && st.z < 62) || st.x < 15 || Math.hypot(st.x - 150, st.z - 80) > 330;
         for (const g of detail) g.visible = !off;
       }
@@ -138,6 +140,7 @@ export async function build(ctx, step) {
       else if (df > 80) { const l = Math.min(60, v * 6) / (v || 1); sh.start(1, st.x + st.vx * l, st.z + st.vz * l); }
       if (!sh.holdTrees) { const f = forest2 && turn++ % 2 ? forest2 : forest; f.step(st.x, st.z, v); }
     },
+    settle() { if (around) around.show(); },                                    // for tests with the frame loop stopped
     rebake() { sh.now(); bakeEnv(gl, scene, kom.envPoint, 512); },
     // The rest of the campus in plain quality, fetched after the first view is ready: buildings, trees, ground.
     // It is put together in small pieces with a frame in between, because the visitor may already be walking.
@@ -149,7 +152,7 @@ export async function build(ctx, step) {
       const [x0, z0, x1, z1] = bin.box; U.uWide.value = wide; U.uMask.value = mask; U.uBox.value.set(x0, z0, 1 / (x1 - x0), 1 / (z1 - z0));
       for (let i = 0; i < bin.parts; i++) {
         const part = { p: bin['cp' + i], n: bin['cn' + i], u: bin['cu' + i], s: bin['cs' + i], i: bin['ci' + i], ps: bin.ps };
-        const m = buildCity(null, far, part); m.name = 'city-wide-' + i; await add(m);
+        const m = buildCity(null, far, part); m.name = 'city-wide-' + i; cities['city' + i] = m; await drawInView(m, 1e9, bin.ps); await add(m);
         for (let a = 0; a < part.i.length; a += 24000) { for (const w of wallSegments({ ...part, i: part.i.subarray(a, a + 24000), wide: true })) walls.push(w); await pause(); }
       }
       const aud = buildAudimax(); await add(aud.mesh); posts.push(...aud.posts);
@@ -163,7 +166,11 @@ export async function build(ctx, step) {
       if (bin.pr) { const p = await buildProps(bin.pr, pause); p.group.updateMatrixWorld(true); scene.add(p.group); for (const m of p.group.children) { warm(m); await pause(); } props = p; posts.push(...p.posts); props.update(walker.st.x, walker.st.z); }
       const drawn = async () => { while (sh.busy) { sh.step(20000); await pause(); } };
       await drawn(); for (const i of [1, 0]) { sh.start(i, walker.st.x, walker.st.z); await drawn(); }
-      return { buildings: bin.parts, trees: more.length, props: props ? props.count : null };
+      // beyond the campus edge: houses, streets, woods; and flat pictures instead of the most distant 3D trees
+      const [ab, photo] = await Promise.all([ld.bin(...info.files.around), ld.texture(...info.files.aroundPhoto, { aniso })]);
+      around = await buildAround(ab, { gl, warm, camera: ctx.camera, scene, far, photo, species, mats, tints, trees: [...list, ...more], from: 140, labels, cities, aniso, onTrees() { forest.limit(140); forest2.limit(140); } });
+      await drawn(); sh.start(1, walker.st.x, walker.st.z); await drawn();         // their shadows
+      return { around: around.count, buildings: bin.parts, trees: more.length, props: props ? props.count : null };
     },
     counts: { get treeTris() { return forest.group.userData.tris + (forest2 ? forest2.group.userData.tris : 0); } },
   };

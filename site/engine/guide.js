@@ -79,8 +79,8 @@ export function edgeMarks(ring, exits, U) {
   for (let i = 0; i < n; i++) {
     const p = R(i), q = R(i + 1), m = N[i], o = N[(i + 1) % n];
     quad([p[0], 0.04, p[1], q[0], 0.04, q[1], q[0] + o[0] * 0.45, 0.04, q[1] + o[1] * 0.45, p[0] + m[0] * 0.45, 0.04, p[1] + m[1] * 0.45], S[i], S[i + 1], 0);
-    for (let k = 0; k < 4; k++) {                                          // mist: upright sheets, one behind the other, low enough to keep landmarks beyond in view
-      const d = 2.5 + k * 3.4, H = 5 + k * 1.3;
+    for (let k = 0; k < 2; k++) {                                          // a knee-high veil: says "the walk ends here" and leaves the streets and houses beyond in view
+      const d = 1.2 + k * 1.6, H = 0.9 + k * 0.35;
       quad([p[0] + m[0] * d, 0, p[1] + m[1] * d, q[0] + o[0] * d, 0, q[1] + o[1] * d, q[0] + o[0] * d, H, q[1] + o[1] * d, p[0] + m[0] * d, H, p[1] + m[1] * d], S[i], S[i + 1], 1);
     }
   }
@@ -95,7 +95,7 @@ export function edgeMarks(ring, exits, U) {
 void main(){float d=distance(vP.xz,uCam.xz);if(d>90.)discard;
   if(vS.z<0.5){float h=fract((vS.x+vS.y*0.35)/0.9);float px=fwidth(vS.x)*1.1;float st=smoothstep(0.,px,h)*(1.-smoothstep(0.5,0.5+px,h));
     float a=(0.18+0.45*mix(st,0.5,smoothstep(0.3,0.8,px)))*(1.-smoothstep(40.,65.,d));gl_FragColor=vec4(vec3(1.,0.98,0.94),a);}
-  else{float a=smoothstep(0.,0.14,vS.y)*(1.-smoothstep(0.25,1.,vS.y))*0.55*smoothstep(0.8,4.,d)*(1.-smoothstep(45.,90.,d));gl_FragColor=vec4(vec3(0.86,0.90,0.95),a);}}`,
+  else{float a=smoothstep(0.,0.14,vS.y)*(1.-smoothstep(0.25,1.,vS.y))*0.34*smoothstep(0.8,4.,d)*(1.-smoothstep(35.,70.,d));gl_FragColor=vec4(vec3(0.86,0.90,0.95),a);}}`,
   }));
   m.frustumCulled = false; m.renderOrder = 7; m.userData.noShadow = true; m.userData.noEnv = true; m.name = 'edge-marks';
   return m;

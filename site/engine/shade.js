@@ -16,17 +16,19 @@ export const U = {
   uCam: { value: new T.Vector3() },
   uVis: { value: new T.Vector2() },                             // where the visitor stands (x, z)
   uTime: { value: 0 },
+  uShown: { value: 1 },                                           // below 1: still coming out of the haze (parts that load later bring their own)
   uSh0: { value: null }, uSh1: { value: null },
   uShM0: { value: new T.Matrix4() }, uShM1: { value: new T.Matrix4() },
   uEnv: { value: null }, uEnvP: { value: new T.Vector3() },
   uNoise: { value: null },
+  uAround: { value: null }, uAroundBox: { value: new T.Vector4(-1e5, -1e5, 0, 0) },              // coarser photo of the surroundings, same kind of rectangle
   uWide: { value: null }, uMask: { value: null }, uBox: { value: new T.Vector4(-1e5, -1e5, 0, 0) },   // wide aerial photo, ground-type mask, their world rectangle (x0, z0, 1/w, 1/h)
 };
 
 // ---- GLSL chunks -------------------------------------------------------------------
 export const GL_COMMON = /* glsl */`
 uniform vec3 uSun,uSunC,uSkyC,uGndC,uFogC,uZen,uHor,uCam;
-uniform float uFogK,uTime;
+uniform float uFogK,uTime,uShown;
 uniform highp sampler2DShadow uSh0,uSh1;
 uniform mat4 uShM0,uShM1;
 uniform sampler2D uNoise;
@@ -78,7 +80,7 @@ vec3 tone(vec3 c){
   return mix(c,c*c*(3.-2.*c),0.75);
 }
 // distance haze + tone; every fragment shader ends with this
-vec3 haze(vec3 t,vec3 p){float d=distance(p,uCam);return mix(t,uFogC+vec3(0.10,0.12,0.10),1.-exp(-d*d*uFogK));}
+vec3 haze(vec3 t,vec3 p){float d=distance(p,uCam);return mix(uFogC+vec3(0.10,0.12,0.10),t,uShown*exp(-d*d*uFogK));}
 vec3 fin(vec3 c,vec3 p){return haze(tone(c),p);}
 `;
 
@@ -234,7 +236,7 @@ export function placeholders(gl) {
     const ct = new T.CubeTexture([px, px, px, px, px, px]); ct.needsUpdate = true; U.uEnv.value = ct;
   }
   if (!U.uNoise.value) { const px = new T.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); px.needsUpdate = true; U.uNoise.value = px; }
-  if (!U.uWide.value) { const px = new T.DataTexture(new Uint8Array([70, 92, 60, 255]), 1, 1); px.needsUpdate = true; U.uWide.value = px; const m = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); m.needsUpdate = true; U.uMask.value = m; }
+  if (!U.uWide.value) { const px = new T.DataTexture(new Uint8Array([70, 92, 60, 255]), 1, 1); px.needsUpdate = true; U.uWide.value = px; U.uAround.value = px; const m = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); m.needsUpdate = true; U.uMask.value = m; }
 }
 
 // ---- static reflection cube ---------------------------------------------------------

@@ -123,7 +123,7 @@ function debugHandle() {
     step(dt) { avatar.s.close = atDoor(); walker.step(dt); },
     state() { const s = walker.st; return { x: +s.x.toFixed(2), z: +s.z.toFixed(2), bearing: +(s.bearing * 180 / Math.PI).toFixed(1), pitch: +(s.pitch * 180 / Math.PI).toFixed(1), fov: camera.fov }; },
     info() { return { mem: gl.info.memory, programs: gl.info.programs.length, dpr: engine.stats.dpr }; },
-    engine, scene, U, T, world, walker, avatar, look, setView, wide: () => wideReady, get ui() { return ui; },
+    engine, scene, U, T, world, walker, avatar, look, setView, wide: () => wideReady.then((r) => { world.settle(); return r; }), get ui() { return ui; },
   };
 }
 window.__state = () => (walker ? { x: +walker.st.x.toFixed(2), z: +walker.st.z.toFixed(2), bearing: +(walker.st.bearing * 180 / Math.PI).toFixed(1), pitch: +(walker.st.pitch * 180 / Math.PI).toFixed(1), on: walker.st.on } : null);

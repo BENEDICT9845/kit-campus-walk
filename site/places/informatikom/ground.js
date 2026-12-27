@@ -11,7 +11,7 @@ void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projection
 
 const FS = /* glsl */`
 varying vec3 vP;
-uniform sampler2D uFar,uWide,uMask;uniform vec4 uBox;
+uniform sampler2D uFar,uWide,uMask,uAround;uniform vec4 uBox,uAroundBox;
 uniform vec2 uHole[8];
 const vec2 E=vec2(0.9972,0.0747),N=vec2(0.0747,-0.9972);      // building axes: across rows, along rows
 float aaline(float d,float w,float px){return clamp((w-d)/max(px,1e-4)+0.5,0.,1.)*min(1.,w*5./max(px,1e-4));}
@@ -137,7 +137,7 @@ void main(){
   // everything further away: the aerial photograph, with a little grain close by
   vec2 uv=(w+300.)/600.,uw=(w-uBox.xy)*uBox.zw;
   float inW=step(0.003,uw.x)*step(uw.x,0.997)*step(0.003,uw.y)*step(uw.y,0.997);
-  if(max(abs(w.x),abs(w.y))<297.)a=lin(texture2D(uFar,uv).rgb);else a=mix(vec3(0.16,0.22,0.12),lin(texture2D(uWide,uw).rgb),inW);
+  if(max(abs(w.x),abs(w.y))<297.)a=lin(texture2D(uFar,uv).rgb);else{vec2 ua=(w-uAroundBox.xy)*uAroundBox.zw;vec3 o=mix(vec3(0.10,0.14,0.07),lin(texture2D(uAround,ua).rgb),step(0.003,ua.x)*step(ua.x,0.997)*step(0.003,ua.y)*step(ua.y,0.997));a=mix(o,lin(texture2D(uWide,uw).rgb),inW);}
   float l=dot(a,vec3(0.3,0.5,0.2));
   a=mix(a,vec3(l)*vec3(1.03,1.,0.95),0.25)*1.05;
   a*=0.85+0.3*n1.r*clamp(30./dist,0.,1.);

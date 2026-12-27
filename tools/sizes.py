@@ -2,8 +2,7 @@
 # (used for the loading bar). python3 tools/sizes.py
 import re,os,gzip
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-C='site/places/campus/campus.bin'
-open(C+'z','wb').write(gzip.compress(open(C,'rb').read(),9,mtime=0))
+for C in('site/places/campus/campus.bin','site/places/campus/around.bin'):open(C+'z','wb').write(gzip.compress(open(C,'rb').read(),9,mtime=0))
 f='site/places/informatikom/index.js';s=open(f).read()
 def fix(m):
     p=m.group(1);return f"['{p}', {os.path.getsize('site/'+p)}"

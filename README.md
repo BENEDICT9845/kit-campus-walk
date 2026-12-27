@@ -54,6 +54,7 @@ data/                 small files used when the 3D data is rebuilt
   building_styles.json   look of single landmark buildings
   removed_buildings.json buildings of the city model that no longer exist
 wide/ route/ tools/   scripts that turn open data into the files in site/
+around/              the same for what lies beyond the campus edge (around.bin, around.webp, drawn by places/campus/around.js)
 test/                 automatic browser tests
 ```
 
@@ -79,7 +80,8 @@ Everything else is only needed when buildings or paths change. Needs Python 3 an
 4. `python3 route/prep.py` then `python3 tools/build_core.py`: detailed core area
 5. `python3 wide/world.py`: the rest of the campus. It ends by running `wide/props.py`, which adds lamps, benches and bike stands from the map
 6. `python3 wide/ground.py`: walkable ground, campus outline and ways around buildings → `site/places/campus/area.json`. This step needs only files in this repository
-7. `python3 tools/sizes.py`: packs the data and writes file sizes for the loading bar
+7. `python3 around/fetch.py path/to/archive.zip`, then `python3 around/build.py`: houses, streets and woods beyond the campus edge. Run it after step 5, because it takes the houses outside the edge out of `campus.bin`. `python3 around/fronts.py` reads wall colours from new street photos
+8. `python3 tools/sizes.py`: packs the data and writes file sizes for the loading bar
 
 ## Test
 

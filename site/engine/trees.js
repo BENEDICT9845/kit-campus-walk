@@ -173,7 +173,7 @@ export function buildForestDynamic(list, species, mats, { r = [28, 66, 150, 330]
     const c0 = Math.min(n, cap[0]), c1 = Math.min(n, cap[1]);
     k.meshes = [[], [], [], []]; mk(0, 0, c0); mk(1, 0, c1); mk(2, 0, n); mk(3, 0, n); if (n > 1) { mk(0, 1, c0); mk(1, 1, c1); }
   }
-  const all = [...kinds.values()]; let lx = 1e9, lz = 1e9, next = all.length;
+  const all = [...kinds.values()]; let lx = 1e9, lz = 1e9, next = all.length, last = 3;
   const send = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; };
   function put(m, i, fadeIn, fadeOut) {
     const c = m.count++, g = m.geometry.attributes, f = g.iF.array;
@@ -184,13 +184,13 @@ export function buildForestDynamic(list, species, mats, { r = [28, 66, 150, 330]
     for (const row of k.meshes) for (const m of row) if (m) m.count = 0;
     const w = 1.5 + slack, free = (lod, i) => { const row = k.meshes[lod], m = row[row[1] ? i % 2 : 0]; return m.count < m.userData.cap ? m : null; };
     for (const i of k.items) {
-      const d = Math.hypot(list[i].x - x, list[i].z - z); if (d > r[3] + w) continue;
-      let lod = d < r[0] ? 0 : d < r[1] ? 1 : d < r[2] ? 2 : 3; const want = lod; let m = null;
-      for (; lod < 4; lod++) if ((m = free(lod, i))) break;
+      const d = Math.hypot(list[i].x - x, list[i].z - z); if (d > r[last] + w) continue;
+      let lod = d < r[0] ? 0 : d < r[1] ? 1 : d < r[2] || last < 3 ? 2 : 3; const want = lod; let m = null;
+      for (; lod <= last; lod++) if ((m = free(lod, i))) break;
       if (!m) continue;
       // close to a border: also in the neighbouring level, if both have room
-      let other = null, up = 0; if (lod === want) { if (r[lod] - d < w) { up = 1; other = lod < 3 ? free(lod + 1, i) : null; } else if (lod && d - r[lod - 1] < w) { up = -1; other = free(lod - 1, i); } }
-      if (up === 1 && lod === 3) put(m, i, 0, r[3]);
+      let other = null, up = 0; if (lod === want) { if (r[lod] - d < w) { up = 1; other = lod < last ? free(lod + 1, i) : null; } else if (lod && d - r[lod - 1] < w) { up = -1; other = free(lod - 1, i); } }
+      if (up === 1 && lod === last) put(m, i, 0, r[last]);
       else if (other && up === 1) { put(m, i, 0, r[lod]); put(other, i, r[lod], 0); }
       else if (other) { put(m, i, r[lod - 1], 0); put(other, i, 0, r[lod - 1]); }
       else put(m, i, 0, 0);
@@ -206,7 +206,9 @@ export function buildForestDynamic(list, species, mats, { r = [28, 66, 150, 330]
     if (next >= all.length) { const d = Math.hypot(x - lx, z - lz); if (d < 1) return false; if (d > 40) { update(x, z); return true; } lx = x; lz = z; next = 0; }
     const fast = speed > 6; sort(all[next++], x, z, 1.2 + speed * (fast ? 0.25 : 0.4)); if (fast && next < all.length) sort(all[next++], x, z, 1.2 + speed * 0.25); return true;
   }
-  const forest = { group, update, step, count: N };
+  // from now on something else draws the trees beyond d metres (flat pictures, places/campus/around.js); they dissolve there
+  function limit(d) { r = [Math.min(r[0], d), Math.min(r[1], d), d, d]; last = 2; update(lx, lz); }
+  const forest = { group, update, step, limit, count: N };
   if (!pause) { for (const j of jobs) j(); return forest; }
   return (async () => { for (const j of jobs) { j(); await pause(); } return forest; })();
 }

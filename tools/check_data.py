@@ -79,19 +79,20 @@ if area['edges'] != len(base64.b64decode(nav['edges'])) // 4:
     errors.append('area.json does not belong to this nav.json: run python3 wide/ground.py')
 
 # what a phone downloads: text is compressed by the web host, pictures and packed data are not
-binary = open(os.path.join(SITE, 'places/campus/campus.bin'), 'rb').read()
-if gzip.decompress(open(os.path.join(SITE, 'places/campus/campus.binz'), 'rb').read()) != binary:
-    errors.append('campus.binz is out of date: run python3 tools/sizes.py')
+for name in ('campus', 'around'):
+    binary = open(os.path.join(SITE, f'places/campus/{name}.bin'), 'rb').read()
+    if gzip.decompress(open(os.path.join(SITE, f'places/campus/{name}.binz'), 'rb').read()) != binary:
+        errors.append(f'{name}.binz is out of date: run python3 tools/sizes.py')
 total = first = 0
 for folder, _, files in os.walk(SITE):
     for f in files:
         p = os.path.join(folder, f)
-        if f in ('campus.bin', 'LICENSE'):
+        if f in ('campus.bin', 'around.bin', 'LICENSE'):
             continue
         raw = open(p, 'rb').read()
         n = len(gzip.compress(raw, 6)) if f.endswith(('.js', '.json', '.html', '.css', '.svg')) else len(raw)
         total += n
-        first += 0 if f in ('campus.binz', 'wide.webp', 'mask.webp') else n
+        first += 0 if f in ('campus.binz', 'around.binz', 'around.webp', 'around.js', 'wide.webp', 'mask.webp') else n
 print(f'download: {total / 1e6:.2f} MB in total, {first / 1e6:.2f} MB until the first view')
 if total > 2.4e6 or first > 1.2e6:
     errors.append('too large for phones: the limits are 2.4 MB in total and 1.2 MB until the first view')

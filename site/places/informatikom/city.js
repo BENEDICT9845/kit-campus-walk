@@ -6,13 +6,13 @@ import { material } from '../../engine/shade.js';
 import { b64 } from '../../engine/load.js';
 
 const VS = /* glsl */`
-attribute vec3 aN;attribute vec2 aU;attribute vec2 aS;
-varying vec3 vP,vN;varying vec2 vU,vS;
+attribute vec3 aN;attribute vec2 aU;attribute vec2 aS;attribute vec4 aF;
+varying vec3 vP,vN;varying vec2 vU,vS;varying vec4 vF;
 uniform float uPS;
-void main(){vP=position*uPS;vN=aN;vU=aU*0.02;vS=aS;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
+void main(){vP=position*uPS;vN=aN;vU=aU*0.02;vS=aS;vF=aF;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
 
 const FS = /* glsl */`
-varying vec3 vP,vN;varying vec2 vU,vS;
+varying vec3 vP,vN;varying vec2 vU,vS;varying vec4 vF;
 uniform sampler2D uFar,uWide;uniform vec4 uBox;
 float bw(float x,float a,float b,float w){w=max(w,0.0005);return smoothstep(a-w,a+w,x)*(1.-smoothstep(b-w,b+w,x));}
 // window field: st in metres, cell size, share of the cell that is window; fades to its mean far away
@@ -34,7 +34,12 @@ void main(){
   if(roof>0.5){
     float flt=step(0.97,N.y);
     vec3 a;
-    if(k>2.5&&k<3.5){a=mix(vec3(0.185,0.058,0.042),vec3(0.27,0.092,0.062),n2.g);a*=0.8+0.3*step(0.5,fract(vP.y*3.3));a=mix(a,vec3(0.30,0.29,0.27),flt);}
+    if(vF.a>0.002){                       // house with a known roof colour (around.bin): tiles on slopes, windows in tall ones
+      a=lin(vF.rgb);if(N.y<0.93){a*=0.8+0.3*step(0.5,fract(vP.y*3.3));a=mix(a,a*1.25,n2.g*0.5);
+        vec2 dq=vec2((vP.x*N.z-vP.z*N.x)/max(length(N.xz),0.2)/3.3,vP.y-H-0.9);float dx=fwidth(dq.x),on=step(12.,H)*step(N.y,0.86)*(1.-smoothstep(0.3,0.8,dx))*step(0.42,h1(vec2(floor(dq.x),floor(H*4.))));
+        a=mix(a,vec3(0.62,0.60,0.56),bw(fract(dq.x),0.3,0.7,dx)*bw(dq.y,0.,1.5,0.05)*on);a=mix(a,vec3(0.05,0.07,0.09),bw(fract(dq.x),0.37,0.63,dx)*bw(dq.y,0.2,1.3,0.05)*on);}
+    }
+    else if(k>2.5&&k<3.5){a=mix(vec3(0.185,0.058,0.042),vec3(0.27,0.092,0.062),n2.g);a*=0.8+0.3*step(0.5,fract(vP.y*3.3));a=mix(a,vec3(0.30,0.29,0.27),flt);}
     else if(k>3.5&&k<4.5){a=mix(vec3(0.075,0.08,0.095),vec3(0.12,0.125,0.14),n2.g)*(0.8+0.3*step(0.5,fract(vP.y*3.3)));
       // dormers on the steep mansard faces
       float steep=1.-smoothstep(0.55,0.75,N.y);vec2 dq=vec2(vP.x*N.z-vP.z*N.x,vP.y);
@@ -45,7 +50,29 @@ void main(){
     a*=0.9+0.2*n1.r;
     gl_FragColor=vec4(fin(shade(a,N,sh,1.),vP),1.);return;
   }
-  if(k<0.5){base=vec3(0.60,0.58,0.53);cell=vec2(2.7,3.4);w=H>4.5?win(st,cell,vec2(0.58,0.46)):0.;}
+  if(vF.a>0.002){                       // house on or beyond the campus edge: real wall colour, windows by kind (around/build.py)
+    float c=floor(vF.a*255.+0.5),shop=step(7.5,c),t=c-8.*shop,g0=shop>0.5?3.9:(t<1.5?1.2:0.5);base=lin(vF.rgb);vec3 pale=mix(base,vec3(0.74,0.72,0.67),0.55);
+    float fl=t<1.5?3.75:(t<2.5?3.0:3.5),n=max(1.,floor((H-g0-0.5)/fl+0.5));cell=vec2(t<1.5?2.5:(t<2.5?2.9:1.8),max(2.4,(H-g0-0.4)/n));
+    vec2 g=vec2(u+0.3,v-g0),q=g/cell,f=fract(q);float fx=fwidth(q.x),fy=fwidth(q.y),fine=1.-smoothstep(0.05,0.22,fx),on=step(g0,v)*step(v,H-0.35);
+    if(t<1.5){                          // old town house: stone surrounds, cornices, plinth
+      w=on*bw(f.x,0.30,0.70,fx)*bw(f.y,0.20,0.76,fy);float fr=on*bw(f.x,0.23,0.77,fx)*bw(f.y,0.13,0.84,fy)*(1.-w);base=mix(base,pale,fr*0.85);
+      base=mix(base,vec3(0.72,0.72,0.70),w*fine*max(bw(f.x,0.482,0.518,fx),bw(f.y,0.55,0.585,fy)));w*=1.-fine*max(bw(f.x,0.482,0.518,fx),bw(f.y,0.55,0.585,fy));
+      base=mix(base,pale,on*bw(f.y,0.955,1.,fy)*0.8);if(v<1.2)base=vec3(0.30,0.20,0.16);base=mix(base,pale*0.9,bw(v,H-0.45,H+0.02,0.04));}
+    else if(t<2.5){w=on*bw(f.x,0.27,0.73,fx)*bw(f.y,0.24,0.74,fy);float fr=on*bw(f.x,0.245,0.755,fx)*bw(f.y,0.215,0.765,fy)*(1.-w);base=mix(base,vec3(0.70),fr*0.7);w*=1.-fine*bw(f.x,0.485,0.515,fx);if(v<0.5)base*=0.6;}
+    else if(t<3.5){float b=on*bw(f.y,0.24,0.74,fy);w=b*bw(f.x,0.07,0.93,fx);w=mix(w,b*0.8,smoothstep(0.4,1.,fx));base*=1.-0.12*on*(1.-b);}
+    else if(t<4.5){w=0.;base*=0.94+0.1*step(0.5,fract(u/1.4));}
+    else if(t<5.5){                     // the palace: warm yellow with pale pilasters
+      cell=vec2(4.1,5.2);q=vec2(u/4.1,(v-0.9)/5.2);f=fract(q);fx=fwidth(q.x);fy=fwidth(q.y);on=step(0.9,v)*step(v,max(5.5,min(H,14.)-0.8));w=on*bw(f.x,0.33,0.67,fx)*bw(f.y,0.14,0.72,fy);
+      base=mix(base,vec3(0.78,0.75,0.68),max(on*bw(f.x,0.27,0.73,fx)*bw(f.y,0.08,0.78,fy)*(1.-w),step(0.9,f.x)));float gb=(1.-smoothstep(0.05,0.2,fx))*max(bw(f.x,0.485,0.515,fx),step(0.94,fract(f.y*7.)));base=mix(base,vec3(0.74),w*gb);w*=1.-gb;if(v<0.9)base=vec3(0.40,0.34,0.28);}
+    else{w=0.;base*=0.55+0.45*bw(fract(u/5.),0.,0.16,fwidth(u)/5.);}      // the stadium: rows of supports
+    if(shop>0.5&&v<3.9){float b=u/4.6,fb=fract(b),bx=fwidth(b),id=floor(b);w=bw(fb,0.07,0.93,bx)*bw(v,0.35,2.95,0.03);base=mix(vec3(0.20,0.19,0.18),base*0.8,0.4);
+      vec3 sg=0.5+0.42*cos(6.283*(h1(vec2(id,floor(W*2.+0.25)))+vec3(0.,0.33,0.67)));base=mix(base,mix(vec3(0.6),sg*sg,0.6),bw(v,3.05,3.6,0.03)*bw(fb,0.07,0.93,bx)*step(0.3,h1(vec2(id+7.,floor(W*2.+0.25)))));
+      // a lit shop behind the glass: back wall, ceiling lights, goods in the lower part
+      vec3 room=mix(vec3(0.20,0.17,0.13),vec3(0.42,0.37,0.29),smoothstep(0.3,2.9,v))*(0.75+0.5*h1(vec2(id,3.)));room=mix(room,vec3(0.15,0.13,0.11)+0.16*h1(vec2(floor(u*2.2),floor(v*2.5)))*vec3(1.,0.85,0.7),step(v,1.6)*(1.-smoothstep(0.1,0.5,fwidth(u)*2.2)));
+      base=mix(base,room,w);shop*=w;w*=0.5;cell=vec2(4.6,4.);}
+    if(v>H+0.1&&t<4.5)w=0.;
+  }
+  else if(k<0.5){base=vec3(0.60,0.58,0.53);cell=vec2(2.7,3.4);w=H>4.5?win(st,cell,vec2(0.58,0.46)):0.;}
   else if(k<1.5){                       // 30.50 library tower: precast frame, deep bays
     cell=vec2(3.0,3.44);vec2 g=st/cell,f=fract(g);float fx=fwidth(g.x),fy=fwidth(g.y);float far=smoothstep(0.35,0.9,max(fx,fy));
     base=vec3(0.74,0.63,0.46);
@@ -184,8 +211,10 @@ export function buildCity(data, farTex, part) {
   g.setAttribute('aN', new T.BufferAttribute(arr(c.n, Int8Array), 3, true));
   g.setAttribute('aU', new T.BufferAttribute(arr(c.u, Int16Array), 2));
   g.setAttribute('aS', new T.BufferAttribute(arr(c.s, Uint8Array), 2));
+  if (c.f) g.setAttribute('aF', new T.BufferAttribute(c.f, 4, true));     // wall and roof colour; the core and campus parts get theirs from around.bin later
   g.setIndex(new T.BufferAttribute(arr(c.i, c.wide ? Uint32Array : Uint16Array), 1));
   const mat = material({ name: 'city', vs: VS, fs: FS, side: T.DoubleSide, uniforms: { uFar: { value: farTex }, uPS: { value: c.ps || 0.02 } } });
+  mat.defaultAttributeValues.aF = [0, 0, 0, 0];
   const m = new T.Mesh(g, mat); m.frustumCulled = false; m.name = 'city';
   // the depth pass needs the same int16 scaling
   m.userData.depthMat = new T.ShaderMaterial({ side: T.DoubleSide, vertexShader: `void main(){gl_Position=projectionMatrix*viewMatrix*vec4(position*${(c.ps || 0.02).toFixed(4)},1.);}`, fragmentShader: `void main(){gl_FragColor=vec4(1.);}` });
