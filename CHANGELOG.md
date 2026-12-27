@@ -5,6 +5,8 @@
 - A button shows you as a walking person; the app still opens in your own eyes.
 - Smooth on phones: shadows, tree detail and the wider campus are now prepared in small pieces over many frames. Before, a long route preview redrew all shadows 144 times, each time in a single frame. Trees dissolve between detail levels instead of jumping.
 - The small grey line also shows the longest wait between two pictures.
+- People look like people: smooth bodies, clothes, hair and faces, and a walk and run that follow human joint movement. This goes for passers-by and cyclists too.
+- "Change look": six looks for your walking person. More can be added in `site/looks.js`. The choice stays on your device.
 - Fixed: backpacks and bodies of people passing close by were torn into spikes.
 
 ## 0.4 (27 December 2026): open ground and honest doors

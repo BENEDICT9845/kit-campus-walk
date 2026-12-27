@@ -118,6 +118,15 @@ async def main():
         assert f['calls']<=100 and f['triangles']<=250000,f
         await g.evaluate("__kit.ui.setDest(__kit.ui.byId.get('30.95'),true)");await g.click('#bSkip');await g.evaluate('()=>{for(let i=0;i<60;i++)__kit.step(0.05)}');v=await g.evaluate(VIEW);print('at the door',v);assert not v['shown'],'the person hides the door'
         await g.evaluate("__kit.ui.clearRoute()");await g.click('#bView');v=await g.evaluate(VIEW);assert not v['on'] and not v['shown'],v
+        # your look: opens from the person view, turns the camera round, keeps the choice, and gives the view back
+        LOOK="()=>{const k=__kit;return {open:k.look.isOpen,id:k.avatar.look.id,saved:localStorage.getItem('kit-look'),bearing:k.state().bearing,button:!document.getElementById('bLook').hidden}}"
+        v=await g.evaluate(LOOK);assert not v['open'] and not v['button'],v
+        await g.click('#bView');before=await g.evaluate(LOOK);await g.click('#bLook');n=await g.locator('#lookList button').count();assert n>=4
+        for i in range(n):
+            await g.locator('#lookList button').nth(i).click();f=await g.evaluate('()=>{__kit.step(0.05);return __kit.frame(0)}');v=await g.evaluate(LOOK);assert v['open'] and v['saved']==v['id'],v;assert f['calls']<=100 and f['triangles']<=250000,f
+        print('looks',n,v,f)
+        await g.click('#lookOk');v=await g.evaluate(LOOK);assert not v['open'] and abs(v['bearing']-before['bearing'])<0.2,(before,v)
+        await g.click('#bLook');await g.evaluate("__kit.setView('eyes')");v=await g.evaluate(LOOK);assert not v['open'] and not v['button'],v
         # walls: holding "forward" must never end inside InformatiKOM or on the road away from the crossing
         for x,z,br in((137,100,60),(137,100,20),(134,95,270),(134,70,270),(60,72,0),(-20,10,90)):
             await g.evaluate('v=>__kit.set(v)',{'x':x,'z':z,'bearing':br,'pitch':0})

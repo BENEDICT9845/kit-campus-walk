@@ -7,6 +7,7 @@ import { placeholders, U } from './engine/shade.js';
 import { makeLoader } from './engine/load.js';
 import { createWalker } from './engine/walk.js';
 import { createAvatar } from './engine/avatar.js';
+import { createLook, savedLook } from './look.js';
 import { createLabels } from './engine/labels.js';
 import * as place from './places/informatikom/index.js';
 import { createSteps } from './engine/audio.js';
@@ -17,7 +18,7 @@ const t0 = performance.now();
 const bar = $('bar').firstElementChild, go = $('go'), note = $('note');
 const DEBUG = location.hash.includes('debug');
 let wideReady = null, wideDone = false;
-let walker = null, world = null, labels = null, ready = 0, engine = null, clock = 0, ui = null, avatar = null;
+let walker = null, world = null, labels = null, ready = 0, engine = null, clock = 0, ui = null, avatar = null, look = null;
 const audio = createSteps();
 
 const STEPS = ['ground', 'city', 'building', 'street', 'trees', 'campus', 'light', 'reflections'];
@@ -32,7 +33,7 @@ function fail(e) {
 }
 
 // 'eyes' = first person, 'person' = camera behind a walking figure
-function setView(v) { avatar.set(v === 'person'); walker.setRig(avatar.s.on ? avatar.rig : null); $('bView').setAttribute('aria-pressed', avatar.s.on); }
+function setView(v) { look.close(); avatar.set(v === 'person'); walker.setRig(avatar.s.on ? avatar.rig : null); $('bView').setAttribute('aria-pressed', avatar.s.on); $('bLook').hidden = !avatar.s.on; }
 
 // the last steps to the door are always seen through the visitor's own eyes, so the figure never hides it
 function atDoor() { const r = ui.route, e = r && r.pts[r.pts.length - 1]; return !!e && Math.hypot(e[0] - walker.st.x, e[1] - walker.st.z) < 11; }
@@ -40,7 +41,7 @@ function atDoor() { const r = ui.route, e = r && r.pts[r.pts.length - 1]; return
 async function boot(saved) {
   try {
     engine = createGL($('c'), {
-      onFrame(dt) { clock += dt; avatar.s.close = atDoor(); walker.step(dt); world.update(dt, clock, walker.st); labels.update(dt, walker.st, place.info.eye); ui.tick(dt); },
+      onFrame(dt) { clock += dt; avatar.s.close = atDoor(); if (look.isOpen && walker.st.speed > 0.5) look.close(); walker.step(dt); world.update(dt, clock, walker.st); labels.update(dt, walker.st, place.info.eye); ui.tick(dt); },
       onLost() { $('where').classList.add('on'); $('where').querySelector('b').textContent = '3D view paused'; $('where').querySelector('span').textContent = 'Reload the page to continue'; },
       onRestored() { location.reload(); },
     });
@@ -53,7 +54,9 @@ async function boot(saved) {
     walker = createWalker({ canvas: $('c'), camera, stickEl: $('stick'), start, region: world.nav.region, colliders: world.colliders, eye: place.info.eye,
       onStep: (run) => audio.step(run), onArrive: () => ui.onArrive(), onManual: () => ui.onManual(), onBlocked: (what) => ui.onBlocked(what) });
     addEventListener('resize', () => walker.setFov(camera.fov));
-    avatar = createAvatar({ scene, camera, walls: walker.near, crowns: world.crowns });
+    avatar = createAvatar({ scene, camera, walls: walker.near, crowns: world.crowns, look: savedLook() });
+    look = createLook({ look: avatar.look, onChange: (l) => avatar.wear(l), onClose: () => { avatar.show(walker.st, false); walker.place(); } });
+    $('bLook').onclick = () => { walker.stop(); ui.onManual(); avatar.show(walker.st, true); look.open(); };
     $('bView').onclick = () => { setView(avatar.s.on ? 'eyes' : 'person'); if (avatar.s.on && atDoor()) ui.toast('Close to a door you look through your own eyes, so nothing hides it. Walk on to see the person again.', 5000); };
     ui = createUI({ nav: world.nav, guide: world.guide, signs: world.signs, walker, audio, opts: { far: (x, z) => !wideDone && (Math.hypot(x - 135, z - 85) > 270 || x < -75 || z < -75) } });
     labels = createLabels($('where'), world.labels);
@@ -120,7 +123,7 @@ function debugHandle() {
     step(dt) { avatar.s.close = atDoor(); walker.step(dt); },
     state() { const s = walker.st; return { x: +s.x.toFixed(2), z: +s.z.toFixed(2), bearing: +(s.bearing * 180 / Math.PI).toFixed(1), pitch: +(s.pitch * 180 / Math.PI).toFixed(1), fov: camera.fov }; },
     info() { return { mem: gl.info.memory, programs: gl.info.programs.length, dpr: engine.stats.dpr }; },
-    engine, scene, U, T, world, walker, avatar, setView, wide: () => wideReady, get ui() { return ui; },
+    engine, scene, U, T, world, walker, avatar, look, setView, wide: () => wideReady, get ui() { return ui; },
   };
 }
 window.__state = () => (walker ? { x: +walker.st.x.toFixed(2), z: +walker.st.z.toFixed(2), bearing: +(walker.st.bearing * 180 / Math.PI).toFixed(1), pitch: +(walker.st.pitch * 180 / Math.PI).toFixed(1), on: walker.st.on } : null);

@@ -1,70 +1,24 @@
-// Third-person view: a walking figure for the visitor and a camera that follows behind it.
-// The camera is pulled in where a wall or a tree crown would come between it and the figure;
-// pulled in all the way it is the first-person view again. Two draw calls (figure, shadow).
+// Third-person view: the visitor as a walking person and a camera that follows behind.
+// The camera is pulled in where a wall or a tree crown would come between it and the person;
+// pulled in all the way it is the first-person view again. Two draw calls (person, shadow).
+// While the look is being changed, the camera stands in front of the person instead.
 import * as T from 'three';
-import { Builder, hex } from './geom.js';
-import { material } from './shade.js';
+import { figure, crowd, createGait, colours, placed } from './people.js';
 
 const DIST = 4.2, LIFT = 0.45, TILT = 0.10, HEAD = 1.62, NEAR_HIDE = 1.0, NEAR_FULL = 1.9;
-
-const VS = /* glsl */`
-uniform float uGait,uAmp;uniform vec3 uSun;
-attribute vec4 aC;varying vec3 vP,vN;varying vec4 vC;
-void main(){
-  vec3 p=position,n=normal;float part=uv.x;
-  if(part>0.5){                                    // 1 left leg, 2 right leg, 3 right arm, 4 left arm; uv.y = height of the joint
-    float sgn=(part<1.5||(part>2.5&&part<3.5))?1.:-1.;
-    float a=sin(uGait)*sgn*(part<2.5?0.55:0.45)*uAmp,c=cos(a),s=sin(a),y=p.y-uv.y;
-    p=vec3(p.x,uv.y+y*c-p.z*s,y*s+p.z*c);n=vec3(n.x,n.y*c-n.z*s,n.y*s+n.z*c);
-  }
-  p.y+=abs(cos(uGait))*0.03*uAmp;
-  vec4 w=modelMatrix*vec4(p,1.);
-#ifdef FLAT
-  w.xyz-=uSun*(w.y/uSun.y);w.y=0.03;
-#endif
-  vP=w.xyz;vN=normalize(mat3(modelMatrix)*n);vC=aC;gl_Position=projectionMatrix*viewMatrix*w;
-}`;
-const FS = /* glsl */`
-uniform float uFade;uniform vec3 uPlane;uniform vec2 uRes;varying vec3 vP,vN;varying vec4 vC;
-void main(){
-  if(uFade<0.99&&h1(floor(gl_FragCoord.xy))>uFade)discard;
-#ifdef FLAT
-  gl_FragColor=vec4(vec3(mix(1.,0.36,shadow(vP,vec3(0.,1.,0.)))),1.);
-  vec2 q=gl_FragCoord.xy/uRes*2.-1.;gl_FragDepth=dot(uPlane,vec3(q,1.))*0.5+0.5;    // the ground's own depth: overlapping limbs do not darken twice
-#else
-  vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;
-  gl_FragColor=vec4(fin(shade(lin(vC.rgb),n,shadow(vP,n),vC.a),vP),1.);
-#endif
-}`;
-
-function figure() {
-  const B = new Builder(), coat = hex('#1f8f84'), coatD = hex('#17736a'), leg = hex('#2a3342'), skin = hex('#cf9b78'), hair = hex('#2b1f19'), bag = hex('#e2a63b'), bagD = hex('#b9832a'), shoe = hex('#efece4');
-  const tag = (part, pivot, fn) => { const i0 = B.u.length; fn(); for (let i = i0; i < B.u.length; i += 2) { B.u[i] = part; B.u[i + 1] = pivot; } };
-  const tag0 = (fn) => tag(0, 0, fn);
-  tag0(() => {                                       // faces +z
-    B.cyl(0, 0.84, 0, 1.12, 0.165, 0.17, 10, coatD, 1); B.cyl(0, 1.12, 0, 1.4, 0.17, 0.205, 10, coat, 0); B.cyl(0, 1.4, 0, 1.5, 0.205, 0.075, 10, coat, 0);
-    B.cyl(0, 1.48, 0, 1.56, 0.052, 0.052, 6, skin, 0); B.cyl(0, 1.54, 0.01, 1.62, 0.07, 0.1, 10, skin, 1); B.cyl(0, 1.62, 0.01, 1.68, 0.1, 0.104, 10, skin, 0);
-    B.cyl(0, 1.66, -0.012, 1.76, 0.114, 0.1, 10, hair, 0); B.cyl(0, 1.76, -0.012, 1.81, 0.1, 0.045, 10, hair, 2); B.box(0, 1.63, -0.07, 0.17, 0.12, 0.09, hair);
-    B.box(0, 1.19, -0.235, 0.29, 0.42, 0.15, bag); B.box(0, 1.1, -0.325, 0.22, 0.17, 0.05, bagD);
-  });
-  for (const [sx, part] of [[-1, 1], [1, 2]]) tag(part, 0.9, () => { B.cyl(sx * 0.09, 0.07, 0, 0.9, 0.062, 0.092, 7, leg, 0); B.box(sx * 0.09, 0.045, 0.045, 0.1, 0.09, 0.27, shoe); });
-  for (const [sx, part] of [[1, 3], [-1, 4]]) tag(part, 1.42, () => { B.cyl(sx * 0.24, 0.84, 0, 1.44, 0.045, 0.062, 7, coat, 2); B.cyl(sx * 0.24, 0.74, 0, 0.84, 0.04, 0.043, 6, skin, 1); });
-  return B.build();
-}
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), SHAPE = ['body', 'hair', 'top', 'bag'];
 
 // walls(x, z) -> list of nearby segments [ax, az, bx, bz]; crowns: function (x, z) -> nearby [x, z, r, y0]
-export function createAvatar({ scene, camera, walls, crowns }) {
-  const uni = { uGait: { value: 0 }, uAmp: { value: 0 }, uFade: { value: 1 }, uPlane: { value: new T.Vector3() }, uRes: { value: new T.Vector2() } }, geo = figure();
-  const mk = (defines) => { const m = new T.Mesh(geo, material({ name: 'avatar', vs: VS, fs: FS, uniforms: uni, defines, side: T.DoubleSide, transparent: !!defines.FLAT })); m.frustumCulled = false; m.userData.noShadow = m.userData.noEnv = true; return m; };
-  const body = mk({}), flat = mk({ FLAT: 1 }), f = flat.material;
-  f.blending = T.CustomBlending; f.blendSrc = T.ZeroFactor; f.blendDst = T.SrcColorFactor; f.depthFunc = T.LessDepth; flat.renderOrder = -1;
-  const pl = new T.Vector4(), im = new T.Matrix4();
-  flat.onBeforeRender = (r, sc, cam) => {              // the plane y = 0.03 in screen space: depth = ax + by + c
-    pl.set(0, 1, 0, -0.03).applyMatrix4(im.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert().transpose());
-    uni.uPlane.value.set(-pl.x / pl.z, -pl.y / pl.z, -pl.w / pl.z); r.getCurrentViewport(pl); uni.uRes.value.set(pl.z, pl.w);
-  };
+export function createAvatar({ scene, camera, walls, crowns, look }) {
+  const fade = { value: 1 }, lit = { value: 0 }, person = crowd(figure(look, 1), 1, false, fade, lit), shade = crowd(figure(look, 0), 1, true, fade), body = person.mesh, flat = shade.mesh, gait = createGait();
   const group = new T.Group(); group.name = 'avatar'; group.add(body, flat); group.visible = false; scene.add(group);
-  const s = { on: false, close: false, dist: DIST, want: DIST, face: null, fade: 1 };
+  const s = { on: false, close: false, dist: DIST, want: DIST, face: null, fade: 1, show: null }; let C = colours(look), time = 0;
+
+  // changes the look; a new body shape is built only when it is needed
+  function wear(l) {
+    if (SHAPE.some((k) => l[k] !== look[k])) { person.shape(figure(l, 1)); shade.shape(figure(l, 0)); }
+    look = { ...l }; C = colours(look);
+  }
 
   // how far back the camera may go, as a share of the full distance
   function clear(x, z, dx, dz, len, y0, dy) {
@@ -84,23 +38,43 @@ export function createAvatar({ scene, camera, walls, crowns }) {
     return t;
   }
 
+  // mirror view: turns the person to a side with free ground, camera in front, picture beside the panel
+  function show(st, on) {
+    if (on && !s.show) {
+      const back = st.bearing; let best = null; s.face ??= back;
+      for (const a of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6, Math.PI]) { const f = s.face + a, t = clear(st.x, st.z, Math.sin(f), -Math.cos(f), 3.2, 1.2, 0); if (!best || t > best[0] + 0.02) best = [t, f]; if (t > 0.98) break; }
+      s.show = { back, dist: 0, t: 0 }; s.face = best[1]; st.bearing = s.face + Math.PI - 0.45; st.pitch = 0; st.go = null;
+    } else if (!on && s.show) { st.bearing = s.show.back; s.face = st.bearing; st.pitch = 0.02; s.show = null; camera.clearViewOffset(); }
+  }
+
+  function draw(st, dt, v, turn) {
+    const see = wrap(st.bearing - s.face), P = gait.go(dt, v, time, { turn: -turn, look: s.show ? -Math.max(-0.5, Math.min(0.5, wrap(see + Math.PI))) * 0.7 : v > 0.15 || Math.abs(see) < 1.6 ? -Math.max(-0.9, Math.min(0.9, see)) : 0, up: s.show ? 0 : Math.max(-0.3, Math.min(0.4, st.pitch * 0.6)) });
+    fade.value = s.fade; lit.value = s.show ? 1.1 : 0; body.visible = flat.visible = s.fade > 0;
+    const m = placed(st.x, st.z, Math.PI - s.face, 1, P); for (const c of [person, shade]) { c.begin(); c.put(m, P, C); c.end(); } if (!(s.fade > 0)) body.visible = flat.visible = false;
+  }
+
   // places the camera for the walker state st; dt = 0 snaps
   function rig(st, dt) {
-    const v = Math.hypot(st.vx, st.vz);
-    if (s.face === null || dt === 0) s.face = st.bearing;
-    if (v > 0.15) { const w = Math.atan2(st.vx, -st.vz); let d = w - s.face; d = Math.atan2(Math.sin(d), Math.cos(d)); s.face += d * (dt ? Math.min(1, dt * 9) : 1); }
+    const v = Math.hypot(st.vx, st.vz); let turn = 0; time += dt;
+    if (s.face === null || (dt === 0 && !s.show)) s.face = st.bearing;
+    if (v > 0.15 && !s.show) { const d = wrap(Math.atan2(st.vx, -st.vz) - s.face), k = d * (dt ? 1 - Math.exp(-dt * 8) : 1); s.face += k; if (dt) turn = Math.max(-1, Math.min(1, k / dt * 0.35)); }
+    if (s.show) {
+      const w = innerWidth, h = innerHeight, tall = w < 760 && h > w, half = Math.tan(camera.fov * Math.PI / 360), D = 0.98 / (half * (tall ? 0.60 : 0.86)), fx = Math.sin(st.bearing), fz = -Math.cos(st.bearing);
+      const t = clear(st.x, st.z, -fx, -fz, D, 1.2, 0), d = Math.max(1.3, D * t), p = Math.max(-0.35, Math.min(0.12, st.pitch - 0.05));
+      camera.position.set(st.x - fx * d * Math.cos(p), Math.max(0.3, 0.94 - Math.sin(p) * d), st.z - fz * d * Math.cos(p)); camera.rotation.order = 'YXZ'; camera.rotation.set(p, -st.bearing, 0);
+      if (tall) camera.setViewOffset(w, h, 0, h * 0.145, w, h); else camera.setViewOffset(w, h, Math.min(200, w * 0.2), 0, w, h);
+      camera.updateMatrixWorld(); s.fade = 1; draw(st, dt, 0, 0); return;
+    }
     const p = st.pitch - TILT, cp = Math.cos(p), fx = Math.sin(st.bearing), fz = -Math.cos(st.bearing), y0 = HEAD + LIFT;
     let len = DIST * cp, dy = -Math.sin(p) * DIST;
     if (y0 + dy < 0.35) { const k = (y0 - 0.35) / -dy; len *= k; dy *= k; }     // never below the ground
     const t = clear(st.x, st.z, -fx, -fz, len, y0, dy); s.want = s.close ? 0 : t * DIST;       // close: step into the visitor's own eyes
-    s.dist = dt ? s.dist + (s.want - s.dist) * Math.min(1, dt * (s.want < s.dist ? (s.close ? 3 : 14) : 2.2)) : s.want;
+    s.dist = dt ? s.dist + (s.want - s.dist) * (1 - Math.exp(-dt * (s.want < s.dist ? (s.close ? 3 : 14) : 2.2))) : s.want;
     const q = s.dist / DIST;
     camera.position.set(st.x - fx * len * q, HEAD + LIFT * Math.min(1, q * 2) + dy * q, st.z - fz * len * q);
     camera.rotation.order = 'YXZ'; camera.rotation.set(p, -st.bearing, 0); camera.updateMatrixWorld();
     const d = Math.hypot(len, dy) * q; s.fade = Math.max(0, Math.min(1, (d - NEAR_HIDE) / (NEAR_FULL - NEAR_HIDE)));
-    uni.uFade.value = s.fade; body.visible = flat.visible = s.fade > 0;
-    uni.uGait.value = st.bob * (st.auto ? 1.9 : 3.3) * 0.62; uni.uAmp.value += (Math.min(1.15, v / 1.6) - uni.uAmp.value) * (dt ? Math.min(1, dt * 8) : 1);
-    group.position.set(st.x, 0, st.z); group.rotation.set(0, Math.PI - s.face, 0); group.updateMatrixWorld(true);
+    draw(st, dt, v, turn);
   }
-  return { s, rig, group, body, flat, uni, tris: geo.attributes.position.count / 3, set(on) { s.on = on; group.visible = on; s.face = null; } };
+  return { s, rig, group, body, flat, wear, show, get look() { return look; }, set(on) { s.on = on; group.visible = on; s.face = null; } };
 }

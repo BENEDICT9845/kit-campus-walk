@@ -1,0 +1,14 @@
+// The looks a visitor can choose for the walking person. To add one, copy a block, give it a new id and
+// change the values. The panel, the 3D figure and the check in test/ pick it up by themselves.
+//   body: 'woman' | 'man'      hair: 'short' | 'long' | 'ponytail' | 'curly' | 'headscarf'
+//   top:  'hoodie' | 'tshirt'  bag:  'backpack' | 'none'
+//   colours as #rrggbb: skin, hairC (hair or scarf), topC, legC (trousers), bagC
+// Please no logos or trademarks. The first look is the one everybody starts with.
+export const LOOKS = [
+  { id: 'woman-1', name: 'Woman, green hoodie', body: 'woman', hair: 'ponytail', top: 'hoodie', bag: 'backpack', skin: '#dfa981', hairC: '#4a2f20', topC: '#1f8f84', legC: '#2a3342', bagC: '#e2a63b' },
+  { id: 'woman-2', name: 'Woman, red T-shirt', body: 'woman', hair: 'curly', top: 'tshirt', bag: 'backpack', skin: '#8d5a3b', hairC: '#1d1715', topC: '#a8383f', legC: '#4d6485', bagC: '#2b2f36' },
+  { id: 'woman-3', name: 'Woman, headscarf', body: 'woman', hair: 'headscarf', top: 'hoodie', bag: 'backpack', skin: '#dfa981', hairC: '#31517d', topC: '#e6e1d6', legC: '#1f2023', bagC: '#2f6f73' },
+  { id: 'man-1', name: 'Man, blue hoodie', body: 'man', hair: 'short', top: 'hoodie', bag: 'backpack', skin: '#f3cfb3', hairC: '#8a5a34', topC: '#31517d', legC: '#8b7b63', bagC: '#b34a3c' },
+  { id: 'man-2', name: 'Man, yellow T-shirt', body: 'man', hair: 'curly', top: 'tshirt', bag: 'backpack', skin: '#59382a', hairC: '#1d1715', topC: '#d79a2b', legC: '#2a3342', bagC: '#7a8a5a' },
+  { id: 'man-3', name: 'Man, dark hoodie', body: 'man', hair: 'short', top: 'hoodie', bag: 'none', skin: '#bd8259', hairC: '#1d1715', topC: '#23272d', legC: '#4d6485', bagC: '#2b2f36' },
+];

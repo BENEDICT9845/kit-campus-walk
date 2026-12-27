@@ -53,6 +53,10 @@ These files are plain text. You can edit them on the GitHub website with the pen
 
 Even better: also add the entrance to OpenStreetMap (`entrance=main` on the building outline). Then everyone benefits.
 
+### A look for the walking person: `site/looks.js`
+
+Copy one of the blocks, give it a new `id` and change hair, clothes and colours. The first lines of the file list the possible values.
+
 ### A lecture hall: `site/data/halls.json`
 
 Building number, then the names students actually use. They become search words.

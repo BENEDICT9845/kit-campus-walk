@@ -88,7 +88,7 @@ export async function build(ctx, step) {
   addCrowns(list, species);
   const forest = buildForestDynamic(list, species, mats); scene.add(forest.group); forest.update(info.start.x, info.start.z); U.uVis.value.set(info.start.x, info.start.z);
   scene.add(grassCards(grassTexture()));
-  const life = buildLife(drain); scene.add(life.group);
+  const life = buildLife(drain, ctx.camera); scene.add(life.group);
   scene.updateMatrixWorld(true);
   await step('light');
   const sh = createShadows(gl, scene, [{ x: info.start.x, z: info.start.z, ...NEAR }, { x: info.start.x - 20, z: info.start.z, ...FAR }]);
