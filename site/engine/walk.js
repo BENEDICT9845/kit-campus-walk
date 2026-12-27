@@ -149,9 +149,11 @@ export function createWalker({ canvas, camera, stickEl, start, region, colliders
     const ph = st.bob * (st.auto ? 1.9 : 3.3), amp = (st.auto ? 0.012 : 0.022 + 0.03 * runK) * Math.min(1, v / 1.5) * (v > 6 ? Math.max(0, 1 - (v - 6) / 3) : 1);
     const f = Math.floor(ph / Math.PI); if (f !== foot) { foot = f; if (v > 0.5 && v < 6.5 && onStep) onStep(runK, v); }
     const fov = fov0 + 5 * runK; if (Math.abs(fov - camera.fov) > 0.08) { camera.fov = fov; camera.updateProjectionMatrix(); }
-    place(Math.sin(ph) * amp, Math.sin(ph * 0.5) * (0.004 + 0.008 * runK) * Math.min(1, v / 1.5));
+    place(Math.sin(ph) * amp, Math.sin(ph * 0.5) * (0.004 + 0.008 * runK) * Math.min(1, v / 1.5), dt);
   }
-  function place(bob = 0, roll = 0) {
+  let rig = null;
+  function place(bob = 0, roll = 0, dt = 0) {
+    if (rig) { rig(st, dt); return; }                                  // camera behind the figure
     camera.position.set(st.x, eye + bob, st.z);
     camera.rotation.order = 'YXZ'; camera.rotation.set(st.pitch, -st.bearing, roll);
     camera.updateMatrixWorld();
@@ -161,6 +163,7 @@ export function createWalker({ canvas, camera, stickEl, start, region, colliders
     st, step, place,
     setWalls(segs) { grid = segmentGrid(segs); },
     setFov(v) { fov0 = v; },
+    setRig(f) { rig = f; place(); }, near: (x, z) => grid.at(x, z).map((i) => grid.segs[i]),
     teleport(x, z, bearing) { manual(); st.x = x; st.z = z; st.vx = st.vz = 0; st.go = null; if (bearing !== undefined) st.bearing = bearing; st.pitch = 0.02; place(); },
     follow(pts, speed) { const rest = new Float32Array(pts.length + 1); for (let i = pts.length - 2; i >= 0; i--) rest[i] = rest[i + 1] + Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); st.go = null; st.auto = { pts, i: 0, speed, rest }; st.lookAge = 9; },
     stop() { st.auto = null; st.go = null; },

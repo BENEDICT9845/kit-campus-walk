@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5 (in progress)
+
+- A button shows you as a walking person; the app still opens in your own eyes.
+- Fixed: backpacks and bodies of people passing close by were torn into spikes.
+
 ## 0.4 (27 December 2026): open ground and honest doors
 
 - Routes no longer lead into buildings. If you do end up inside one, the app puts you back outside.

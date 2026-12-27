@@ -38,6 +38,12 @@ export function wallSegments(c) {
   }
   return out;
 }
+// tree crowns in a hash grid, for the follow camera: [x, z, radius, height of the lowest leaves]
+const crownGrid = new Map(), CR = 12;
+function addCrowns(list, species) {
+  for (const t of list) { const q = species[t.kind] || species[1], y0 = (10 - q.R0 * (q.flat || 0.9) * 1.73) * t.h / 10, k = Math.floor(t.x / CR) * 4096 + Math.floor(t.z / CR); let a = crownGrid.get(k); if (!a) crownGrid.set(k, a = []); a.push([t.x, t.z, t.r, y0]); }
+}
+const crowns = (x, z) => { const out = [], i = Math.floor(x / CR), j = Math.floor(z / CR); for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) { const l = crownGrid.get(a * 4096 + b); if (l) for (const c of l) if (Math.hypot(c[0] - x, c[1] - z) < c[2] + 5) out.push(c); } return out; };
 const drain = z => 138.5 - 0.0763 * (z - 45);
 
 // Sun of a clear late-summer morning (about 11:00 on 10 September): azimuth 138.5, elevation 37 degrees.
@@ -79,6 +85,7 @@ export async function build(ctx, step) {
     const s = (i * 7919 % 100) / 100, t = tints[kind];
     return { x, z, h, r, kind, rot: s * 6.283, tint: [t[0] * (0.9 + s * 0.2), t[1] * (0.92 + ((i * 31) % 10) * 0.016), t[2] * (0.85 + s * 0.3)] };
   });
+  addCrowns(list, species);
   const forest = buildForestDynamic(list, species, mats); scene.add(forest.group); forest.update(info.start.x, info.start.z, true);
   scene.add(grassCards(grassTexture()));
   const life = buildLife(drain); scene.add(life.group);
@@ -108,7 +115,7 @@ export async function build(ctx, step) {
   const detail = [kom.group, fur.group];
   let forest2 = null, props = null;
   return {
-    colliders: { walls, posts }, labels, nav, guide, signs, life,
+    colliders: { walls, posts }, crowns, labels, nav, guide, signs, life,
     // st: the visitor. Keeps tree detail, shadows and hand-built detail centred on where the visitor is.
     update(dt, time, st) {
       life.update(dt, time, st);
@@ -136,6 +143,7 @@ export async function build(ctx, step) {
       walker.setWalls(walls);
       const tr = bin.tr, more = [];
       for (let i = 0; i < tr.length; i += 5) { const kind = tr[i + 4], s = (i * 7919 % 500) / 500, t = tints[kind]; more.push({ x: tr[i] / 10, z: tr[i + 1] / 10, h: tr[i + 2] / 10, r: tr[i + 3] / 10, kind, rot: s * 6.283, tint: [t[0] * (0.9 + s * 0.2), t[1] * (0.92 + ((i * 31) % 10) * 0.016), t[2] * (0.85 + s * 0.3)] }); }
+      addCrowns(more, species);
       forest2 = buildForestDynamic(more, species, mats, { cap: [24, 80], r: [26, 60, 140, 300] }); scene.add(forest2.group); forest2.update(walker.st.x, walker.st.z, true);
       if (bin.pr) { props = buildProps(bin.pr); scene.add(props.group); posts.push(...props.posts); props.update(walker.st.x, walker.st.z); }
       scene.updateMatrixWorld(true); gl.compile(scene, ctx.camera); bakeShadows(gl, scene, sh);

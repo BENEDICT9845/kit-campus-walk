@@ -111,6 +111,13 @@ async def main():
             for off in(0,120,240):
                 await g.evaluate('v=>__kit.set(v)',{'x':p[0],'z':p[1],'bearing':p[2]+off,'pitch':5});f=await g.evaluate('__kit.frame(0)');worst={k_:max(worst[k_],f[k_]) for k_ in worst}
         print('worst anywhere',worst);assert worst['calls']<=100 and worst['triangles']<=250000,worst
+        # the walking person: off at first, a switch, and own eyes again for the last steps to a door
+        VIEW="()=>{const k=__kit;return {on:k.avatar.s.on,dist:k.avatar.s.dist,shown:k.avatar.group.visible&&k.avatar.body.visible,pressed:document.getElementById('bView').getAttribute('aria-pressed')}}"
+        await g.evaluate('v=>__kit.set(v)',{'x':137,'z':100,'bearing':22,'pitch':3});v=await g.evaluate(VIEW);assert not v['on'] and not v['shown'],v
+        await g.evaluate("__kit.ui.clearRoute()");await g.click('#bView');f=await g.evaluate('()=>{for(let i=0;i<60;i++)__kit.step(0.05);return __kit.frame(0)}');v=await g.evaluate(VIEW);print('person',v,f);assert v['on'] and v['shown'] and v['dist']>2 and v['pressed']=='true',v
+        assert f['calls']<=100 and f['triangles']<=250000,f
+        await g.evaluate("__kit.ui.setDest(__kit.ui.byId.get('30.95'),true)");await g.click('#bSkip');await g.evaluate('()=>{for(let i=0;i<60;i++)__kit.step(0.05)}');v=await g.evaluate(VIEW);print('at the door',v);assert not v['shown'],'the person hides the door'
+        await g.evaluate("__kit.ui.clearRoute()");await g.click('#bView');v=await g.evaluate(VIEW);assert not v['on'] and not v['shown'],v
         # walls: holding "forward" must never end inside InformatiKOM or on the road away from the crossing
         for x,z,br in((137,100,60),(137,100,20),(134,95,270),(134,70,270),(60,72,0),(-20,10,90)):
             await g.evaluate('v=>__kit.set(v)',{'x':x,'z':z,'bearing':br,'pitch':0})

@@ -47,6 +47,7 @@ function person(B, shirt, trousers, skin, hair, bag) {
   B.cyl(0, 0.86, 0, 1.44, 0.17, 0.19, 8, shirt, 3); B.cyl(0, 1.44, 0, 1.5, 0.19, 0.07, 8, shirt, 0);
   B.cyl(0, 1.5, 0, 1.56, 0.055, 0.055, 6, skin, 0); B.cyl(0, 1.55, 0, 1.69, 0.085, 0.105, 8, skin, 0); B.cyl(0, 1.69, 0, 1.79, 0.105, 0.06, 8, hair, 2);
   if (bag) B.box(0, 1.2, -0.2, 0.28, 0.4, 0.14, bag);
+  B.u.fill(0);                                       // everything so far stays still; only the limbs below swing
   for (const [sx, part] of [[-1, 1], [1, 2]]) tag(B, part, 0.88, () => { B.cyl(sx * 0.09, 0.07, 0, 0.88, 0.065, 0.085, 6, trousers, 0); B.box(sx * 0.09, 0.04, 0.05, 0.1, 0.08, 0.26, hex('#e8e6df')); });
   for (const [sx, part] of [[-1, 4], [1, 3]]) tag(B, part, 1.4, () => { B.cyl(sx * 0.25, 0.82, 0, 1.42, 0.045, 0.06, 6, shirt, 0); B.cyl(sx * 0.25, 0.72, 0, 0.82, 0.04, 0.045, 6, skin, 1); });
 }
@@ -81,6 +82,7 @@ export function buildLife(drain) {
   const shirt = TOP, skin = hex('#d6a17d');
   B.tube([0, 1.0, -0.2], [0, 1.5, 0.12], 0.17, 0.18, 8, shirt); B.cyl(0, 1.55, 0.2, 1.7, 0.085, 0.1, 8, skin, 0); B.cyl(0, 1.66, 0.2, 1.8, 0.115, 0.07, 8, hex('#20242a'), 2);
   for (const sx of [-1, 1]) { B.tube([sx * 0.2, 1.45, 0.14], [sx * 0.25, 1.08, 0.34], 0.045, 0.04, 5, skin); }
+  B.u.fill(0);                                       // bike, body and arms stay still; only the legs pedal
   for (const [sx, part] of [[-1, 1], [1, 2]]) tag(B, part, 0.98, () => { B.tube([sx * 0.11, 0.98, -0.16], [sx * 0.11, 0.58, 0.12], 0.07, 0.055, 6, LEG); B.tube([sx * 0.11, 0.58, 0.12], [sx * 0.11, 0.2, 0.02], 0.05, 0.04, 6, LEG); });
   const walk = kind(P.build(), WALKERS, 1, 3.6), ride = kind(B.build(), RIDERS, 0.5, 2.2);
   // fixed ways around the first view: the cycle path, the pavement and both sides of the road
