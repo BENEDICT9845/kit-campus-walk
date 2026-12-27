@@ -15,8 +15,8 @@ HOOK='''()=>{const G=__kit.engine.gl.getContext(),o=window.__w={bytes:0,links:0,
  wrap('drawElements',(m,c)=>{o.tris+=c/3;o.draws++;return 0});wrap('drawArrays',(m,f,c)=>{o.tris+=c/3;o.draws++;return 0});
  wrap('drawElementsInstanced',(m,c,t,f,n)=>{o.tris+=c/3*n;o.draws++;return 0});wrap('drawArraysInstanced',(m,f,c,n)=>{o.tris+=c/3*n;o.draws++;return 0});}'''
 PLAY='''async ([to,mode,view])=>{const k=__kit,o=__w,F=[],st=k.walker.st;
- k.walker.stop();k.set({x:137,z:100,bearing:22,pitch:0});if(k.setView)k.setView(view);k.ui.clearRoute();k.ui.setDest(k.ui.byId.get(to),true);for(let i=0;i<60;i++)k.tick(1/60);
- if(mode==='run')k.walker.follow(k.ui.route.pts,4.6);else document.getElementById('bPrev').click();
+ k.walker.stop();k.set({x:137,z:100,bearing:22,pitch:0});if((view==='bike')!==st.ride)document.getElementById('bBike').click();if(view!=='bike')k.setView(view);k.ui.clearRoute();k.ui.setDest(k.ui.byId.get(to),true);for(let i=0;i<60;i++)k.tick(1/60);
+ if(mode==='run')k.walker.follow(k.ui.route.pts,view==='bike'?7:4.6);else document.getElementById('bPrev').click();
  for(let i=0;i<4000&&st.auto;i++){o.bytes=o.links=o.tris=o.draws=0;const x=st.x,z=st.z,a=performance.now();k.tick(1/60);F.push([performance.now()-a,o.tris,o.bytes,o.links,o.draws,x,z]);if(i%30==0)await new Promise(r=>setTimeout(r,0))}
  return F}'''
 def report(name,F):
@@ -25,7 +25,7 @@ def report(name,F):
     d=sum(((a[5]-b[5])**2+(a[6]-b[6])**2)**.5 for a,b in zip(F,F[1:]))
     r=dict(frames=len(F),metres=round(d),script_ms=[round(q(js,p),1) for p in(.5,.99,1)],triangles_k=[round(q(tri,p)/1e3) for p in(.5,.99,1)],sent_kb=[round(q(by,p)/1e3) for p in(.5,.99,1)],
       compiles=sum(f[3] for f in F),heavy=sum(t>max(1.6*q(tri,.5),2e5) for t in tri),late=sum(t>16 for t in js))
-    print(f'{name:16}',json.dumps(r));return r
+    print(f'{name:20}',json.dumps(r));return r
 NODRAW='''()=>{for(const n of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced']){const p=WebGL2RenderingContext.prototype,a=p[n];p[n]=function(...v){if(!window.__nodraw)return a.apply(this,v)}};
  let k;Object.defineProperty(window,'__kit',{get:()=>k,set(v){k=v;window.__nodraw=true;v.engine.gl.getContext().readPixels(0,0,1,1,6408,5121,new Uint8Array(4));const gaps=window.__gaps=[];let last=performance.now();v.start();const f=(t)=>{const n=performance.now();gaps.push(n-last);last=n;if(!window.__stopgaps)requestAnimationFrame(f)};requestAnimationFrame(f)}})}'''
 async def loading(pw,slow):
@@ -45,8 +45,8 @@ async def main():
         b,c,g,log=await open_page(pw,200,430,mobile=True)
         await g.evaluate('__kit.wide()');await g.evaluate('__kit.enter()');await g.evaluate(HOOK)
         await (await c.new_cdp_session(g)).send('Emulation.setCPUThrottlingRate',{'rate':slow})
-        for to,mode,view in (('30.95','run','eyes'),('30.95','run','person'),('30.95','preview','eyes'),('30.21','preview','eyes'),('01.12','preview','eyes')):
-            out[mode+to+view]=report(mode+' '+to+(' person' if view=='person' else ''),await g.evaluate(PLAY,[to,mode,view]))
+        for to,mode,view in (('30.95','run','eyes'),('30.95','run','person'),('30.95','run','bike'),('30.21','preview','bike'),('30.95','preview','eyes'),('30.21','preview','eyes'),('01.12','preview','eyes')):
+            out[mode+to+view]=report(mode+' '+to+('' if view=='eyes' else ' '+view),await g.evaluate(PLAY,[to,mode,view]))
         for l in log[:5]:print(l)
         await b.close()
     if srv:srv.terminate()

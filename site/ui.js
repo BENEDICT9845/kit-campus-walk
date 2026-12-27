@@ -79,7 +79,7 @@ export function createUI({ nav, guide, signs, walker, audio, opts = {} }) {
     else { text = next.text; sub = 'in ' + fmtD(next.s - loc.s); icon = next.kind; }
     if (tT.textContent !== text) { tT.textContent = text; tI.innerHTML = ARROW[icon]; }
     if (tD.textContent !== sub) tD.textContent = sub;
-    const eb = arrived ? 'Arrived' : fmtD(left) + ' · ' + fmtT(left); if ($('etaB').textContent !== eb) $('etaB').textContent = eb;
+    const eb = arrived ? 'Arrived' : fmtD(left) + ' · ' + fmtT(st.ride ? left / 3 : left); if ($('etaB').textContent !== eb) $('etaB').textContent = eb;
     const es = dest.id === 'KOM' ? dest.n : dest.n + (/^Building /.test(dest.n) ? '' : ' · ' + dest.id); if ($('etaS').textContent !== es) $('etaS').textContent = es;
     if (arrived && !was) { walker.stop(); $('bPrev').textContent = 'Preview'; }
     $('etaR').hidden = arrived;
@@ -92,7 +92,7 @@ export function createUI({ nav, guide, signs, walker, audio, opts = {} }) {
     const loc = nav.locate(route, st.x, st.z, hint), stop = Math.max(loc.s, route.len - 4.5), pts = [nav.pointAt(route, loc.s)];
     for (let i = loc.i + 1; i < route.pts.length && route.cum[i] < stop; i++) pts.push(route.pts[i]);
     // a short route is walked at a brisk pace; a long one is flown through, so that no preview takes much longer than 45 seconds
-    pts.push(nav.pointAt(route, stop)); walker.follow(pts, Math.min(16, Math.max(4.2, (stop - loc.s) / 45))); $('bPrev').textContent = 'Pause';
+    pts.push(nav.pointAt(route, stop)); walker.follow(pts, Math.min(16, Math.max(st.ride ? 6.5 : 4.2, (stop - loc.s) / 45))); $('bPrev').textContent = 'Pause';
   };
   // straight to the end of the route: stand a few steps before the door and look at it
   $('bSkip').onclick = () => {
@@ -101,7 +101,14 @@ export function createUI({ nav, guide, signs, walker, audio, opts = {} }) {
     walker.teleport(p[0], p[1], Math.atan2(t[0] - p[0], -(t[1] - p[1]))); st.pitch = 0.1; walker.place(); hint = 0; hud(true);
     if (opts.far && opts.far(p[0], p[1])) toast('This part of the campus is still loading. Buildings appear in a moment.', 5000);
   };
-  $('bRun').onclick = () => { st.run = !st.run; $('bRun').setAttribute('aria-pressed', st.run); };
+  // on and off the bicycle; a route is worked out again, because a bicycle avoids steps
+  function setRide(on) {
+    if (on === st.ride) return; walker.ride(on); nav.setBike(on); $('bBike').setAttribute('aria-pressed', on); if (opts.onRide) opts.onRide(on);
+    if (st.auto) { walker.stop(); $('bPrev').textContent = 'Preview'; } if (dest) reroute(true);
+    if (on && !rode) { rode = true; toast(matchMedia('(pointer:fine)').matches ? 'W to ride, A and D to steer, S to brake. B gets you off the bike.' : 'Push forward to ride, left or right to steer, back to brake.', 5000); }
+  }
+  let rode = false; $('bBike').onclick = () => setRide(!st.ride);
+  addEventListener('keydown', (e) => { if (e.code === 'KeyB' && st.on && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && !/INPUT|TEXTAREA/.test(e.target.tagName || '')) setRide(!st.ride); });
   $('bSnd').onclick = () => { $('bSnd').setAttribute('aria-pressed', audio.toggle()); };
 
   // ---------------------------------------------------------------- search sheet

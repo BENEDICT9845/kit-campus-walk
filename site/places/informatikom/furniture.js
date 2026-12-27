@@ -207,6 +207,7 @@ export function buildFurniture(data) {
   for (let i = 0; i < 9; i++) { const z = 86 + i * 2; B.box(108.6, 0.55, z, 0.05, 1.1, 0.05, GALV); if (i < 8) { B.box(108.6, 1.05, z + 1, 0.04, 0.04, 2, GALV); B.box(108.6, 0.55, z + 1, 0.03, 0.03, 2, GALV); } }
 
   // parked cars on the far side, one van further south
+  const parked = [[112.3, 57.6, 0.05, 1.4], [112.0, 63.0, 0.04, 1.4], [111.3, 150, 3.2, 1.95], [125.6, 150, 0.1, 1.4]].flatMap(([x, z, a, l]) => [-1, -0.33, 0.33, 1].map((k) => [x + Math.sin(a) * l * k, z + Math.cos(a) * l * k, 0.95]));      // nobody rides through a car
   car(B, 112.3, 57.6, 0.05, hex('#eeeeec')); car(B, 112.0, 63.0, 0.04, hex('#dfe1e3')); car(B, 111.3, 150, 3.2, hex('#f1f1ee'), true); car(B, 125.6, 150, 0.1, hex('#c8ccd0'));
   for (const [x, z] of [[112.3, 57.6], [112.0, 63.0]]) blobs.push([x, z, 1.15, 2.4, 0, 0.6]);
 
@@ -258,6 +259,6 @@ export function buildFurniture(data) {
   const add = (b, mat, name, ud = {}) => { if (!b.p.length) return; const m = new T.Mesh(b.build(), mat); m.name = name; m.frustumCulled = false; Object.assign(m.userData, ud); group.add(m); return m; };
   add(B, solidMaterial({ side: T.DoubleSide }), 'furniture'); add(S, decalMaterial(tex), 'signs', { noShadow: true });
   const pm = add(P, paneMaterial(), 'panes', { noShadow: true }); if (pm) pm.renderOrder = 5;
-  out.colliders = [...seats.map(([x, z]) => [x, z, 1.35]), [131.2, 71.3, 0.4], [134.55, 89.0, 0.35], [137.0, 59.4, 0.35], [146.9, 100.9, 0.35], [139.3, 113.0, 0.35], [140.0, 105.2, 0.8], [133.3, 55, 2.4]];
+  out.colliders = [...parked, ...seats.map(([x, z]) => [x, z, 1.35]), [131.2, 71.3, 0.4], [134.55, 89.0, 0.35], [137.0, 59.4, 0.35], [146.9, 100.9, 0.35], [139.3, 113.0, 0.35], [140.0, 105.2, 0.8], [133.3, 55, 2.4]];
   return out;
 }

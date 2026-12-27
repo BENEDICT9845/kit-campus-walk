@@ -19,6 +19,7 @@ Unofficial student project. Not affiliated with KIT. No KIT logo is used.
 - **Looking at**: names the building in front of you.
 - **Free walking**: lawns, squares and roads are open, not only paths. Where a building or the edge of the campus stops you, the app says what it is and arrows on the ground and on the small map show the open way.
 - **Own eyes or walking person**: a button shows you as a person with the camera behind. The last steps to a door are always seen through your own eyes, so nothing hides it. You can choose between six looks; the choice stays on your device.
+- **Bicycle**: a button (or B on a keyboard) puts you on a bike, faster than running. It slows down in front of your destination.
 - **Campus life**: a few people walk and cycle around you, and birds fly over.
 
 ## Status (27 December 2026)

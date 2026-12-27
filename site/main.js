@@ -33,10 +33,11 @@ function fail(e) {
 }
 
 // 'eyes' = first person, 'person' = camera behind a walking figure
+let backTo = null;                                                    // view to return to after a ride
 function setView(v) { look.close(); avatar.set(v === 'person'); walker.setRig(avatar.s.on ? avatar.rig : null); $('bView').setAttribute('aria-pressed', avatar.s.on); $('bLook').hidden = !avatar.s.on; }
 
 // the last steps to the door are always seen through the visitor's own eyes, so the figure never hides it
-function atDoor() { const r = ui.route, e = r && r.pts[r.pts.length - 1]; return !!e && Math.hypot(e[0] - walker.st.x, e[1] - walker.st.z) < 11; }
+function atDoor() { const r = ui.route, e = r && r.pts[r.pts.length - 1]; walker.st.door = e || null; return !!e && Math.hypot(e[0] - walker.st.x, e[1] - walker.st.z) < 11; }
 
 async function boot(saved) {
   try {
@@ -57,8 +58,8 @@ async function boot(saved) {
     avatar = createAvatar({ scene, camera, walls: walker.near, crowns: world.crowns, look: savedLook() });
     look = createLook({ look: avatar.look, onChange: (l) => avatar.wear(l), onClose: () => { avatar.show(walker.st, false); walker.place(); } });
     $('bLook').onclick = () => { walker.stop(); ui.onManual(); avatar.show(walker.st, true); look.open(); };
-    $('bView').onclick = () => { setView(avatar.s.on ? 'eyes' : 'person'); if (avatar.s.on && atDoor()) ui.toast('Close to a door you look through your own eyes, so nothing hides it. Walk on to see the person again.', 5000); };
-    ui = createUI({ nav: world.nav, guide: world.guide, signs: world.signs, walker, audio, opts: { far: (x, z) => !wideDone && (Math.hypot(x - 135, z - 85) > 270 || x < -75 || z < -75) } });
+    $('bView').onclick = () => { backTo = null; setView(avatar.s.on ? 'eyes' : 'person'); if (avatar.s.on && atDoor()) ui.toast('Close to a door you look through your own eyes, so nothing hides it. Walk on to see the person again.', 5000); };
+    ui = createUI({ nav: world.nav, guide: world.guide, signs: world.signs, walker, audio, opts: { onRide(on) { if (on) { backTo = avatar.s.on ? null : 'eyes'; setView('person'); } else if (backTo) { setView(backTo); backTo = null; } }, far: (x, z) => !wideDone && (Math.hypot(x - 135, z - 85) > 270 || x < -75 || z < -75) } });
     labels = createLabels($('where'), world.labels);
     gl.compile(scene, camera);
     engine.render();

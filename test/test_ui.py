@@ -127,6 +127,19 @@ async def main():
         print('looks',n,v,f)
         await g.click('#lookOk');v=await g.evaluate(LOOK);assert not v['open'] and abs(v['bearing']-before['bearing'])<0.2,(before,v)
         await g.click('#bLook');await g.evaluate("__kit.setView('eyes')");v=await g.evaluate(LOOK);assert not v['open'] and not v['button'],v
+        # the bicycle: gets its own view, is faster than running, steers, brakes in front of the door, and gives the old view back
+        BIKE='''([x,z,br,keys,n])=>{const k=__kit,st=k.walker.st;if(x!==null)k.walker.teleport(x,z,br);for(const c of ['KeyW','KeyA','KeyD','KeyS'])dispatchEvent(new KeyboardEvent(keys.includes(c)?'keydown':'keyup',{code:c}));let top=0,lean=0;for(let i=0;i<n;i++){k.step(1/30);top=Math.max(top,st.speed);lean=Math.max(lean,Math.abs(st.lean))}return {x:st.x,z:st.z,top,lean,v:st.speed,ride:st.ride,view:k.avatar.s.on,ok:k.world.nav.ground.ok(st.x,st.z)}}'''
+        await g.evaluate("__kit.ui.clearRoute()");await g.click('#bBike');v=await g.evaluate(BIKE,[107,150,0,['KeyW'],90]);print('bike',v);assert v['ride'] and v['view'] and 6.5<v['top']<7.5 and v['ok'],v
+        v=await g.evaluate(BIKE,[None,0,0,['KeyW','KeyD'],20]);assert v['lean']>0.1 and v['ok'],v
+        v=await g.evaluate(BIKE,[None,0,0,[],90]);assert v['v']<0.1,v
+        for x,z,br in((137,100,1.05),(134,95,4.71),(60,72,0)):
+            v=await g.evaluate(BIKE,[x,z,br,['KeyW'],240]);assert v['ok'],('the bicycle got into a building',v)
+        near=await g.evaluate('''()=>{const k=__kit,r=(k.ui.setDest(k.ui.byId.get('30.95'),true),k.ui.route),e=r.pts.at(-1),n=k.world.nav,p=n.pointAt(r,r.len-22);k.walker.teleport(p[0],p[1],Math.atan2(e[0]-p[0],-(e[1]-p[1])));dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}));let best=99,v=0;for(let i=0;i<500;i++){k.step(1/30);const d=Math.hypot(k.walker.st.x-e[0],k.walker.st.z-e[1]);if(d<best){best=d;v=k.walker.st.speed}}dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));return {best,v}}''')
+        print('bike at the door',near);assert near['v']<3.2 and near['best']<9,near
+        await g.evaluate("__kit.ui.setDest(__kit.ui.byId.get('30.21'),true)");await g.click('#bPrev');n=await g.evaluate("()=>{const k=__kit,st=k.walker.st;let i=0;for(;i<9000&&st.auto;i++){k.step(1/30);if(i%9==0)k.ui.tick(0.3)}k.frame(0.3);return [i/30,document.getElementById('turnT').textContent,st.speed]}");print('bike preview',n);assert n[0]<60 and 'You are at' in n[1],n
+        await g.click('#bBike');v=await g.evaluate(BIKE,[137,100,0,[],1]);assert not v['ride'] and not v['view'],v
+        # small reactions: birds leave the ground when somebody comes close, and now and then a passer-by waves
+        f=await g.evaluate('''()=>{const k=__kit,L=k.world.life,F=L.flock,st=k.walker.st;let t=0,w=0;const up=()=>{t+=1/20;L.update(1/20,t,st);w+=L.waving()};k.walker.teleport(-40,-40,0);for(let i=0;i<3000&&F.state.mode!=='sit';i++)up();const sat=F.state.mode;st.x=F.state.x;st.z=F.state.z+3;up();const then=F.state.mode;for(let i=0;i<120;i++)up();const later=F.state.mode;for(let i=0;i<9000&&!w;i++){const l=L.figures().filter(q=>!q.bike),f=l[(i/100|0)%l.length];if(i%100==0&&f){k.walker.teleport(f.x+4,f.z+3,0);st.bearing=Math.atan2(-4,3);k.walker.place()}up()}return [sat,then,later,w]}''');print('reactions',f);assert f[:2]==['sit','fly'] and f[2]!='fly' and f[3]>0,f
         # walls: holding "forward" must never end inside InformatiKOM or on the road away from the crossing
         for x,z,br in((137,100,60),(137,100,20),(134,95,270),(134,70,270),(60,72,0),(-20,10,90)):
             await g.evaluate('v=>__kit.set(v)',{'x':x,'z':z,'bearing':br,'pitch':0})

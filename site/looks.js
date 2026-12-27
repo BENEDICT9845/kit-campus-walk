@@ -1,7 +1,7 @@
 // The looks a visitor can choose for the walking person. To add one, copy a block, give it a new id and
 // change the values. The panel, the 3D figure and the check in test/ pick it up by themselves.
 //   body: 'woman' | 'man'      hair: 'short' | 'long' | 'ponytail' | 'curly' | 'headscarf'
-//   top:  'hoodie' | 'tshirt'  bag:  'backpack' | 'none'
+//   top:  'hoodie' | 'tshirt' | 'dress'      bag:  'backpack' | 'none'
 //   colours as #rrggbb: skin, hairC (hair or scarf), topC, legC (trousers), bagC
 // Please no logos or trademarks. The first look is the one everybody starts with.
 export const LOOKS = [

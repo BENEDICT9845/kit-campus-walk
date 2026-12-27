@@ -139,9 +139,11 @@ function addBody(S, look, q) {
     if (hi) shoe([[-0.082, 0.024, 0, 0.024], [-0.062, 0.039, 0, 0.025], [0.02, 0.042, 0, 0.025], [0.10, 0.049, 0, 0.024], [0.150, 0.043, 0.002, 0.024], [0.180, 0.024, 0.006, 0.024]], SLOT.white, 6, 5, 0.86);
   }
   // top
-  const tee = look.top === 'tshirt', loose = tee ? -0.004 : 0.004;
+  const dress = look.top === 'dress', tee = dress || look.top === 'tshirt', loose = tee ? -0.004 : 0.004;
   const T0 = [[tee ? 0.90 : 0.885, m(0.172, 0.180) + (hi ? 0 : 0.012), hi ? 0.130 : 0.142, -0.008], [0.92, m(0.176, 0.184), 0.134, -0.009], [1.00, m(0.163, 0.158), 0.120, -0.002], [1.08, m(0.160, 0.140), 0.112, 0.002], [1.17, m(0.171, 0.147), m(0.117, 0.113), 0.004], [1.27, m(0.187, 0.160), m(0.126, 0.127), m(0.002, 0.010)], [1.35, m(0.194, 0.165), m(0.124, 0.117), m(-0.002, 0.002)], [1.41, m(0.190, 0.162), 0.108, -0.006], [1.450, m(0.168, 0.143), 0.088, -0.010], [1.480, m(0.112, 0.097), 0.070, -0.010], [1.503, 0.064, 0.060, -0.008]];
   S.tube(pick(T0, [0, 2, 3, 5, 7, 9, 10]).map(([y, a, b, z], i) => ({ c: [0, y, z], a: a + loose, b: b + loose, e: 2.35, j: chest(y), t: !tee && y < 0.9 ? 0.86 : 1, ao: y > 1.44 ? 0.9 : 1 })), hi ? 16 : tiny ? 6 : 8, SLOT.top, true);
+  // dress: the skirt follows the hips and ends above the knee
+  if (dress) S.tube(pick([[1.05, 0.143, 0.106, 0.002], [0.94, 0.182, 0.138, -0.006], [0.80, 0.208, 0.178, 0], [0.665, 0.232, 0.212, 0.006]], [0, 1, 3]).map(([y, a, b, z]) => ({ c: [0, y, z], a, b, j: chest(y), t: y < 0.7 ? 0.92 : 1 })), hi ? 16 : tiny ? 6 : 9, SLOT.top, true);
   if (tee) { if (hi) S.tube([[1.478, 0.086, 0.074], [1.500, 0.075, 0.068], [1.512, 0.069, 0.064], [1.508, 0.058, 0.054]].map(([y, a, b]) => ({ c: [0, y, -0.006], a, b, j: chest(1.5), t: 0.85 })), 12, SLOT.top, true); }
   else if (!tiny) {
     // hood lying on the back, collar
@@ -183,13 +185,22 @@ const chestJ = (y) => [TORSO, 0, smooth(0.96, 1.26, y)];
 // a bicycle around a rider whose hips are at z = 0; wheels on the ground
 export function bicycle(S, q) {
   const J = [FIXED, 0, 0], Z = 0.2, bar = (a, b, w, slot, seg = 3) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d), up = Math.abs(d[0]) > l * 0.9, u = up ? [0, 1, 0] : [1, 0, 0], v = up ? [0, 0, 1] : [0, -d[2] / l, d[1] / l]; S.tube([a, b].map((c) => ({ c: [c[0], c[1], c[2] + Z], a: w, b: w, u, v, j: J })), seg, slot, true); };
-  const n = q < 0 ? 9 : 14;
+  const n = q < 0 ? 9 : q > 0 ? 26 : 14;
   for (const zc of [-0.53, 0.53]) S.skin(n + 1, 3, (i, k) => { const t = i / n * Math.PI * 2, h = k / 3 * Math.PI * 2, R = 0.335 + Math.cos(h) * 0.022, c = [0, 0.357 + Math.sin(t) * 0.335, Z + zc + Math.cos(t) * 0.335]; return { p: [Math.sin(h) * 0.018, 0.357 + Math.sin(t) * R, Z + zc + Math.cos(t) * R], o: c, j: J }; }, true, SLOT.dark);
   const crank = [0, 0.30, -0.05], seat = [0, 0.86, -0.23], head = [0, 0.93, 0.36], rear = [0, 0.357, -0.53], front = [0, 0.357, 0.53];
   bar(crank, seat, 0.017, SLOT.bag); bar(crank, head, 0.020, SLOT.bag); bar([0, 0.80, -0.21], head, 0.017, SLOT.bag); bar(rear, crank, 0.012, SLOT.bag); bar(rear, [0, 0.82, -0.215], 0.010, SLOT.bag); bar(front, [0, 1.06, 0.315], 0.014, SLOT.bag);
   bar([-0.27, 1.07, 0.32], [0.27, 1.07, 0.32], 0.012, SLOT.dark);
+  if (q > 0) {                                               // mudguards, carrier, lamps, crank, grips
+    for (const [zc, t0, t1] of [[-0.53, 0.25, 2.9], [0.53, 0.7, 2.3]]) S.tube([0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => { const t = lerp(t0, t1, k / 8), s = Math.sin(t), c = Math.cos(t); return { c: [0, 0.357 + s * 0.382, Z + zc + c * 0.382], a: 0.030, b: 0.005, u: [1, 0, 0], v: [0, s, c], j: J }; }), 6, SLOT.bag);
+    for (const s of [-1, 1]) { bar([s * 0.055, 0.785, -0.74], [s * 0.055, 0.785, -0.30], 0.007, SLOT.dark); bar([s * 0.055, 0.785, -0.66], [s * 0.03, 0.357, -0.53], 0.006, SLOT.dark); bar([s * 0.18, 1.07, 0.32], [s * 0.285, 1.07, 0.32], 0.019, SLOT.shoe, 6); }
+    for (const z of [-0.70, -0.52, -0.34]) bar([-0.06, 0.787, z], [0.06, 0.787, z], 0.006, SLOT.dark);
+    S.ball([0, 0.965, 0.385 + Z], 0.034, 0.034, 0.028, 8, 4, SLOT.white, J); S.ball([0, 0.765, -0.745 + Z], 0.034, 0.020, 0.012, 6, 4, SLOT.hair, J);
+    S.tube([-0.045, -0.035].map((x) => ({ c: [x, 0.30, -0.05 + Z], a: 0.085, b: 0.085, u: [0, 1, 0], v: [0, 0, 1], j: J })), 14, SLOT.dark);
+  }
   if (q >= 0) S.tube([[-0.36, 0.07, 0.012], [-0.27, 0.075, 0.022], [-0.12, 0.022, 0.016]].map(([z, a, b]) => ({ c: [0, 0.885, z + Z], a, b, u: [1, 0, 0], v: [0, 1, 0], j: J })), 6, SLOT.dark);
 }
+// quality 1: the visitor's own bicycle
+export function bike(quality) { const S = new Shape(); bicycle(S, quality); return S.build(); }
 export const RIDER = { y: 0.30, z: 0.15, r: 0.165, hy: 1.10, hz: 0.50, sit: 0.985, lean: 0.36 };
 
 // quality 1: seen from a few steps away; 0: passers-by and shadows. extra(S): more parts, such as a bicycle
@@ -208,7 +219,7 @@ const curve = (keys) => {                                  // smooth periodic cu
 const WALK = { hip: curve([[0, 27], [0.12, 22], [0.3, 6], [0.5, -11], [0.62, -3], [0.75, 20], [0.87, 30]]), knee: curve([[0, 4], [0.13, 17], [0.28, 11], [0.4, 6], [0.52, 16], [0.63, 42], [0.73, 60], [0.86, 32], [0.96, 4]]), ankle: curve([[0, 1], [0.07, -6], [0.25, 4], [0.45, 10], [0.55, 0], [0.63, -17], [0.75, -2], [0.88, 2]]) };
 const RUN = { hip: curve([[0, 38], [0.12, 28], [0.25, 5], [0.38, -13], [0.5, -4], [0.65, 32], [0.8, 52], [0.92, 45]]), knee: curve([[0, 18], [0.13, 40], [0.25, 30], [0.37, 16], [0.5, 50], [0.65, 98], [0.78, 80], [0.92, 24]]), ankle: curve([[0, 6], [0.13, 20], [0.25, 10], [0.38, -20], [0.5, -14], [0.7, 0], [0.9, 6]]) };
 const TAU = Math.PI * 2;
-export const newPose = () => new Float32Array(18);          // 16 values for the shader, then sideways shift and tilt
+export const newPose = () => new Float32Array(20);          // 16 values for the shader, sideways shift, tilt, then the waving arm: raised to the side, forearm
 
 function legs(P, ph, amp, run) {
   let low = 9;
@@ -260,6 +271,14 @@ export function createGait(phase = 0) {
   return g;
 }
 
+// Raises the right arm and waves; t: seconds since the start. Goes on top of any walking pose.
+export const WAVE = 2.8;
+export function wave(P, t) {
+  const k = t < 0 || t > WAVE ? 0 : smooth(0, 0.45, t) * smooth(WAVE, WAVE - 0.5, t);
+  P[18] = 1.15 * k; P[19] = k * (1.55 + 0.42 * Math.sin((t - 0.4) * 9.5)); if (!k) return;
+  P[6] += (0.25 - P[6]) * k; P[8] += (0.12 - P[8]) * k; P[13] *= 1 - k * 0.6;
+}
+
 // Sitting on a bicycle whose crank is at (y, z) with radius r, hands at (hy, hz); turn: angle of the crank
 export function ridePose(P, turn, { y, z, r, hy, hz, sit, lean }) {
   const A = HIP - KNEE, B = KNEE - ANKLE, U = SHOULDER - ELBOW, F = ELBOW - 0.83, up = sit - HIP, ik = (dy, dz, a, b) => { const d = Math.min(a + b - 0.002, Math.hypot(dy, dz)), bend = Math.PI - Math.acos((a * a + b * b - d * d) / (2 * a * b)), off = Math.acos((a * a + d * d - b * b) / (2 * a * d)); return [Math.atan2(dz, dy), bend, off]; };
@@ -275,10 +294,12 @@ export function ridePose(P, turn, { y, z, r, hy, hz, sit, lean }) {
 
 // ---- drawing ---------------------------------------------------------------------------
 const VS = /* glsl */`
-attribute vec3 aJ,aM;attribute vec4 iP0,iP1,iP2,iP3;attribute vec3 iC0,iC1;
+attribute vec3 aJ,aM;attribute vec4 iP0,iP1,iP2,iP3;attribute vec4 iC0,iC1;
 varying vec3 vP,vN,vC;varying float vA;uniform vec3 uSun;
 vec3 rx(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(p.x,p.y*c+p.z*s,p.z*c-p.y*s);}
 vec3 ry(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(p.x*c+p.z*s,p.y,p.z*c-p.x*s);}
+vec2 rot(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(p.x*c-p.y*s,p.x*s+p.y*c);}
+void tilt(inout vec3 p,inout vec3 n,vec2 o,float a){p.xy=rot(p.xy-o,a)+o;n.xy=rot(n.xy,a);}
 void bend(inout vec3 p,inout vec3 n,float y,float a){p.y-=y;p=rx(p,a);p.y+=y;n=rx(n,a);}
 vec3 rgb(float h){return vec3(floor(h/65536.),mod(floor(h/256.),256.),mod(h,256.))/255.;}
 void main(){
@@ -288,7 +309,7 @@ void main(){
     if(k>0.5&&k<1.5){                              // leg: ankle, knee, hip
       bend(p,n,${ANKLE},(a?iP1.x:iP1.y)*clamp(z-2.,0.,1.));bend(p,n,${KNEE.toFixed(2)},-(a?iP0.z:iP0.w)*clamp(z-1.,0.,1.));bend(p,n,${HIP},(a?iP0.x:iP0.y)*min(z,1.));
       w=0.;
-    }else if(k>1.5&&k<2.5){bend(p,n,${ELBOW},(a?iP2.x:iP2.y)*clamp(z-1.,0.,1.));bend(p,n,${SHOULDER},a?iP1.z:iP1.w);}
+    }else if(k>1.5&&k<2.5){bend(p,n,${ELBOW},(a?iP2.x:iP2.y)*clamp(z-1.,0.,1.));if(a&&iC0.w>0.)tilt(p,n,vec2(-0.205,${ELBOW}),-iC1.w*clamp(z-1.,0.,1.));bend(p,n,${SHOULDER},a?iP1.z:iP1.w);if(a&&iC0.w>0.)tilt(p,n,vec2(-0.170,${SHOULDER}),-iC0.w);}
     else if(k>2.5){vec3 o=vec3(0.,1.53,-0.004);p-=o;p=ry(rx(p,iP3.w*z),iP3.z*z);n=ry(rx(n,iP3.w*z),iP3.z*z);p+=o;}
     else w=z;
     if(w>0.)bend(p,n,0.98,-iP2.w*w);
@@ -324,7 +345,7 @@ export function crowd(geo, n, flat, fade = { value: 1 }, lit = { value: 0 }) {
   const uni = { uFade: fade, uLit: lit }, g = new T.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(geo.index);
   if (flat) { uni.uPlane = { value: new T.Vector3() }; uni.uRes = { value: new T.Vector2() }; }
   const m = new T.InstancedMesh(g, material({ name: flat ? 'people-shadow' : 'people', vs: VS, fs: FS, uniforms: uni, defines: flat ? { FLAT: 1 } : {}, side: T.DoubleSide, transparent: !!flat }), n);
-  const A = {}; for (const [k, s] of [['iP0', 4], ['iP1', 4], ['iP2', 4], ['iP3', 4], ['iC0', 3], ['iC1', 3]]) { A[k] = new T.InstancedBufferAttribute(new Float32Array(n * s), s); A[k].setUsage(T.DynamicDrawUsage); g.setAttribute(k, A[k]); }
+  const A = {}; for (const [k, s] of [['iP0', 4], ['iP1', 4], ['iP2', 4], ['iP3', 4], ['iC0', 4], ['iC1', 4]]) { A[k] = new T.InstancedBufferAttribute(new Float32Array(n * s), s); A[k].setUsage(T.DynamicDrawUsage); g.setAttribute(k, A[k]); }
   m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.frustumCulled = false; m.userData.noShadow = m.userData.noEnv = true; m.count = 0;
   if (flat) {
     const f = m.material, pl = new T.Vector4(), im = new T.Matrix4(); f.blending = T.CustomBlending; f.blendSrc = T.ZeroFactor; f.blendDst = T.SrcColorFactor; f.depthFunc = T.LessDepth; m.renderOrder = -3;
@@ -338,7 +359,7 @@ export function crowd(geo, n, flat, fade = { value: 1 }, lit = { value: 0 }) {
     put(matrix, P, C) {
       const i = m.count++; matrix.toArray(m.instanceMatrix.array, i * 16);
       for (let k = 0; k < 4; k++) { A.iP0.array[i * 4 + k] = P[k]; A.iP1.array[i * 4 + k] = P[4 + k]; A.iP2.array[i * 4 + k] = P[8 + k]; A.iP3.array[i * 4 + k] = P[12 + k]; }
-      for (let k = 0; k < 3; k++) { A.iC0.array[i * 3 + k] = C[k]; A.iC1.array[i * 3 + k] = C[3 + k]; }
+      for (let k = 0; k < 3; k++) { A.iC0.array[i * 4 + k] = C[k]; A.iC1.array[i * 4 + k] = C[3 + k]; } A.iC0.array[i * 4 + 3] = P[18]; A.iC1.array[i * 4 + 3] = P[19];
     },
     end() { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; for (const k in A) A[k].needsUpdate = true; },
     shape(geo2) { for (const k in geo2.attributes) g.setAttribute(k, geo2.attributes[k]); g.setIndex(geo2.index); },

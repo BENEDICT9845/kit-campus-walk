@@ -10,6 +10,8 @@
 - The small grey line also shows the longest wait between two pictures.
 - People look like people: smooth bodies, clothes, hair and faces, and a walk and run that follow human joint movement. This goes for passers-by and cyclists too.
 - "Change look": six looks for your walking person. More can be added in `site/looks.js`. The choice stays on your device.
+- A bicycle: 25 km/h, pedals, leans into turns and slows down in front of the destination. Routes by bike avoid steps where they can, and times are for riding. On a phone, pull the stick far out to run.
+- Now and then somebody who comes towards you waves. Pigeons on the ground fly off when you come close.
 - Fixed: backpacks and bodies of people passing close by were torn into spikes.
 
 ## 0.4 (27 December 2026): open ground and honest doors

@@ -1,13 +1,13 @@
 // Walking network of the campus: where one may walk, the shortest way between two points,
 // and plain-language directions with the buildings along the way as landmarks.
 
-const COST = [1, 1.5, 1.6];          // path, road, steps
+const COST = [1, 1.5, 1.6], BIKE = [1, 1.05, 9];          // path, road, steps; a bicycle goes round steps if it can
 
 // data: nav.json (paths and destinations) after applyData() in doors.js; area: area.json (outline of the walkable ground)
 export function createNav(data, area) {
   const { xy, E, C } = data;
   const n = xy.length / 2, m = C.length, X = (i) => xy[i * 2] / 10, Z = (i) => xy[i * 2 + 1] / 10;
-  const ground = data.ground, cost = (e, len) => len * COST[C[e]];
+  const ground = data.ground, cost = (e, len) => len * (onBike ? BIKE : COST)[C[e]]; let onBike = false;
   // adjacency lists
   const deg = new Uint16Array(n + 1);
   for (let e = 0; e < m; e++) { deg[E[e * 2]]++; deg[E[e * 2 + 1]]++; }
@@ -156,5 +156,5 @@ export function createNav(data, area) {
     return out.slice(0, limit).map((o) => o[1]);
   }
   const nodePos = (i) => ({ x: X(i), z: Z(i) });
-  return { data, region, outline: O, ground, route, distances, locate, pointAt, directions, search, nearestEdge, nodePos, short, polyDist, edges: { E, C, X, Z, m } };
+  return { setBike(on) { onBike = on; }, data, region, outline: O, ground, route, distances, locate, pointAt, directions, search, nearestEdge, nodePos, short, polyDist, edges: { E, C, X, Z, m } };
 }
