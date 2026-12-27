@@ -2,6 +2,10 @@
 
 Pick a building, see the way, and walk it in 3D before you go. Runs in a phone browser, with no app and no account.
 
+**Try it: https://kit-walk.netlify.app**
+
+You can help without writing code: confirm a door, send your own photo or short video, or suggest a use. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 Unofficial student project. Not affiliated with KIT. No KIT logo is used.
 
 ## What it does
@@ -10,21 +14,25 @@ Unofficial student project. Not affiliated with KIT. No KIT logo is used.
 - **"I'm here"**: start from where you stand in the 3D view, from any building, from a spot on the map, or from the phone's location.
 - **Route**: distance, walking time, turn-by-turn directions with buildings as landmarks, a band on the ground, a small map and a big map.
 - **Preview**: plays the walk and stops in front of the entrance. Short routes are walked, long ones are flown through, so no preview takes much longer than 45 seconds. **To door** jumps straight to the entrance.
+- **Honest doors**: the app says whether an entrance is known (teal column), our best guess (amber column), or not known yet (a wide ring; the route ends next to the building).
 - **Building signs**: every numbered building has a sign with its number and name at its entrance, readable while walking. The sign of the destination is highlighted.
 - **Looking at**: names the building in front of you.
-- **Free walking**: roads can be crossed anywhere. Where the mapped campus ends, a hatched bar and a low bank of mist show that the world stops there.
+- **Free walking**: lawns, squares and roads are open, not only paths. Where a building or the edge of the campus stops you, the app says what it is and arrows on the ground and on the small map show the open way.
+- **Campus life**: a few people walk and cycle around you, and birds fly over.
 
 ## Status (27 December 2026)
 
 | Part | State |
 |---|---|
 | Buildings with a number | 142, all reachable by a route |
-| Entrances | 70 known from map data, 72 not confirmed (route ends at the nearest side) |
+| Entrances | 57 known, 27 likely (from the aerial photo or a path that ends there), 58 not known yet (the route ends at a good spot next to the building) |
+| Routes | 3,408 routes from 24 buildings to all 142 are tested; none enters a building |
+| Walkable ground | 62 hectares inside the campus outline |
 | Detailed 3D | InformatiKOM forecourt; the route InformatiKOM → Audimax in simpler detail |
 | Rest of campus | Correct shapes and paths, plain fronts. 680 buildings along the paths are drawn: 617 from the city's 3D model, 63 as plain blocks from the map outline with estimated height. About 300 surrounding buildings as plain blocks |
 | Campus elements | 565 lamps, 126 benches, 98 bins, 77 bike stands with about 900 parked bikes, picnic tables and flag poles, each where OpenStreetMap has it |
 | Edges | Both junctions on the Adenauerring checked against open street photos (footbridge, Durlacher Tor) |
-| Size | 2.9 MB in total, at most 76 draw calls and 188,000 triangles in the tests |
+| Size | 1.9 MB in total, 0.9 MB until the first view, at most 72 draw calls and 203,000 triangles in the tests |
 | Tested | Simulated phone only. Not yet on real phones or inside Instagram/LinkedIn |
 
 ## Folder layout
@@ -34,12 +42,14 @@ site/                 everything that is served (static files, no build step)
   index.html          page, styles, start screen
   main.js             start-up and frame loop
   ui.js               search, route card, maps, preview
-  engine/             reusable parts: light and shadows, walking, trees, routing, labels, signs
-  places/informatikom the hand-built forecourt and the core area
-  places/campus       whole-campus data (nav.json, campus.bin, wide.webp, mask.webp) and campus elements (props.js)
-data/                 small files people can correct by hand
-  doors.json          confirmed entrances (latitude, longitude)
-  halls.json          lecture halls per building
+  engine/             reusable parts: light and shadows, walking, trees, routing, doors, labels, signs
+  data/               small files people can correct by hand, read by the app directly
+    doors.json        where the doors are (confirmed, likely or near)
+    halls.json        lecture halls per building
+  places/informatikom the hand-built forecourt, the core area, people and birds
+  places/campus       whole-campus data (nav.json, area.json, campus.bin, wide.webp, mask.webp) and campus elements (props.js)
+  vendor/             three.js, served from here so nothing is loaded from other sites
+data/                 small files used when the 3D data is rebuilt
   building_styles.json   look of single landmark buildings
   removed_buildings.json buildings of the city model that no longer exist
 wide/ route/ tools/   scripts that turn open data into the files in site/
@@ -58,33 +68,33 @@ Open `http://localhost:8000`. Add `#to=30.95` to open with a destination, or `#f
 
 ## Rebuild the data
 
-Needs Python 3 with numpy, scipy, shapely, pyproj, pillow and mapbox_earcut. Run from the project folder, in this order:
+**Doors and lecture halls need no rebuild.** Edit `site/data/doors.json` or `site/data/halls.json`, reload the page, done.
+
+Everything else is only needed when buildings or paths change. Needs Python 3 and `pip install -r requirements.txt`. Run from the project folder, in this order:
 
 1. `python3 wide/fetch.py aerial osm`: aerial photo and map data for the campus
-2. `python3 wide/lod.py`: buildings from the city's 3D model (download the CityJSON archive first, see DATA.md)
+2. `python3 wide/lod.py path/to/archive.zip`: buildings from the city's 3D model (download the CityJSON archive first, see DATA.md)
 3. `python3 wide/nav.py`: paths, destinations, doors → `site/places/campus/nav.json`
 4. `python3 route/prep.py` then `python3 tools/build_core.py`: detailed core area
 5. `python3 wide/world.py`: the rest of the campus. It ends by running `wide/props.py`, which adds lamps, benches and bike stands from the map
-6. `python3 tools/sizes.py`: writes file sizes for the loading bar
-
-After changing `data/doors.json` or `data/halls.json`, only steps 3 and 6 are needed.
-
-The scripts still contain a few paths from the first workspace (marked in CONTRIBUTING.md). Cleaning them up is an open task.
+6. `python3 wide/ground.py`: walkable ground, campus outline and ways around buildings → `site/places/campus/area.json`. This step needs only files in this repository
+7. `python3 tools/sizes.py`: packs the data and writes file sizes for the loading bar
 
 ## Test
 
 ```
-python3 test/test_ui.py
+python3 tools/check_data.py     # a second; no installs. Doors, halls and download size
+python3 test/test_ui.py         # a few minutes; needs: pip install playwright && playwright install chromium
 ```
 
-It checks three screen sizes, search, routing to every building, the preview walk, walls, and the drawing load.
+The browser test checks three screen sizes, search, routes to every building on foot, that no route enters a building, the way out if you end up inside one, the preview walk, the campus edge, and the drawing load. Both run by themselves on every pull request.
 
 ## Limits we hold ourselves to
 
-- Under 3 MB in total; the first view under 1.2 MB
+- Under 2.4 MB in total; the first view under 1.2 MB
 - At most 100 drawing commands and 250,000 triangles per frame
 - 30 frames per second on a low-cost Android phone (not yet measured on a real one)
 
 ## Licence
 
-Code: MIT (to be confirmed by the project owner). Data: see DATA.md. Each source keeps its own licence and credit.
+Code: [MIT](LICENSE). You may use, change and share it, also commercially, as long as the licence text stays with it. Data: see [DATA.md](DATA.md). Each source keeps its own licence and credit.

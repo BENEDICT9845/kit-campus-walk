@@ -4,11 +4,11 @@ labels: [map]
 body:
   - type: input
     id: place
-    attributes: { label: Where?, description: Nearest building number, placeholder: "50.34" }
+    attributes: { label: "Where?", description: Nearest building number, placeholder: "50.34" }
     validations: { required: true }
   - type: textarea
     id: what
-    attributes: { label: What did the app show, and what is there in reality? }
+    attributes: { label: "What did the app show, and what is there in reality?" }
     validations: { required: true }
   - type: textarea
     id: photo

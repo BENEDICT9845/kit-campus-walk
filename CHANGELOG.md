@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4 (27 December 2026): open ground and honest doors
+
+- Routes no longer lead into buildings. If you do end up inside one, the app puts you back outside.
+- Lawns, squares and yards are walkable. The "map ends here" message appears only at the real edge of the campus, which is now one continuous line around it.
+- When something is in the way, the app names it, and arrows on the ground and on the small map show the open way.
+- Doors are shown as known, likely or not known yet. 15 likely doors were read from the aerial photo. Unknown ones end at a corner or junction next to the building.
+- People walking and cycling, in 5 draw calls.
+- Smaller download: 1.9 MB instead of 2.9 MB. No files are loaded from other sites any more.
+- `doors.json` and `halls.json` moved to `site/data/` and work without a rebuild.
+- Contribution guide, issue forms and automatic checks. Licence confirmed: MIT.
+
 ## 0.3 (27 December 2026): first complete prototype
 
 - A sign with number and name at the entrance of each of the 142 numbered buildings; the destination's sign is highlighted.

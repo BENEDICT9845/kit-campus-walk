@@ -80,8 +80,8 @@ async def main():
         print('walkable hectares',q[0],'of which away from paths',q[1]);assert q[0]>50 and q[1]>10
         async def push(x,z,br,n=300):
             await g.evaluate('v=>__kit.set(v)',{'x':x,'z':z,'bearing':br,'pitch':0});return await g.evaluate("n=>{const k=__kit;k.ui.clearRoute();k.ui.toast('');dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}));for(let i=0;i<n;i++)k.step(0.05);dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));return [k.state(),document.getElementById('tip').textContent]}",n)
-        e=await push(-300,-200,0,700);print('edge',e);assert 'map ends here' in e[1] and await g.evaluate('__kit.world.guide.hinting')
-        e=await push(-20,-10,180,1000);print('building',e);assert 'in the way' in e[1] and await g.evaluate('__kit.world.guide.hinting'),'no open way shown'
+        e=await push(-300,-200,0,700);print('edge',e);assert 'map ends here' in e[1] and await g.evaluate('!!__kit.world.guide.hinting')
+        e=await push(-20,-10,180,1000);print('building',e);assert 'in the way' in e[1] and await g.evaluate('!!__kit.world.guide.hinting'),'no open way shown'
         # people and cyclists: present, never inside buildings
         q=await g.evaluate('''()=>{const k=__kit;k.set({x:-40,z:-40});let bad=0,n=0;for(let i=0;i<2000;i++){k.world.life.update(0.05,i*0.05,k.walker.st);if(i%20==0)for(const f of k.world.life.figures()){n++;if(!k.world.nav.ground.ok(f.x,f.z))bad++}}return [n,bad]}''')
         print('figures seen, in buildings',q);assert q[0]>500 and q[1]==0

@@ -121,6 +121,7 @@ export function createWalker({ canvas, camera, stickEl, start, region, colliders
       }
     } else if (st.go) {
       const dx = st.go.x - st.x, dz = st.go.z - st.z, d = Math.hypot(dx, dz);
+      if (st.go.stuck > 0.6 && d > 1.5) wallT = 9;                          // tapped something behind a wall: say so
       if (d < 0.25 || st.go.stuck > 0.6) st.go = null; else { wx = dx / d; wz = dz / d; sp = Math.min(running ? 4.6 : 2.6, 0.6 + d * 1.6); }
     }
     const tvx = wx * sp, tvz = wz * sp, acc = Math.min(1, dt * 9);
@@ -134,11 +135,12 @@ export function createWalker({ canvas, camera, stickEl, start, region, colliders
         const c = region.clamp(nx, nz); if (c[2]) [nx, nz] = region.clamp(c[0], c[1]);
         if (c[2] && !region.ok(nx, nz)) { nx = st.x; nz = st.z; }
         const held = Math.hypot(nx - st.x, nz - st.z) < v * dt * 0.8;
-        edgeT = c[2] && held ? edgeT + dt : 0; wallT = !c[2] && wall && v > 1 ? wallT + dt : 0;
+        edgeT = c[2] && held ? edgeT + dt : 0; wallT = wallT === 9 ? 9 : !c[2] && wall && v > 1 ? wallT + dt : 0;
       }
       const adv = Math.hypot(nx - st.x, nz - st.z);
       // tell the visitor what is in the way once, then stay quiet for a while
       if (quiet <= 0 && (edgeT > 0.5 || wallT > 0.9)) { quiet = 7; onBlocked && onBlocked(edgeT > 0.5 ? 'edge' : 'wall'); }
+      if (wallT === 9) wallT = 0;
       if (st.go) st.go.stuck = adv < v * dt * 0.3 ? st.go.stuck + dt : 0;
       st.x = nx; st.z = nz; st.bob += adv * (1 - 0.22 * runK); st.moved += adv;
     }

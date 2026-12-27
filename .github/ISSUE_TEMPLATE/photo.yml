@@ -1,0 +1,32 @@
+name: My photo or video
+description: Help draw a building or find its door with pictures you took yourself. No code needed.
+title: "Pictures of building "
+labels: [photo]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Three photos help most: the main door from about 4 m, the whole front straight on, and one from further away. Or one video of 10 to 20 seconds along the front, ending at the door. Issues are public, and photos can contain the place and time they were taken.
+  - type: input
+    id: building
+    attributes: { label: Building number, placeholder: "30.21" }
+    validations: { required: true }
+  - type: textarea
+    id: files
+    attributes: { label: Photos or video, description: "Drag the files into this box. Up to 10 MB each. JPG, PNG, MP4, MOV or WebM." }
+    validations: { required: true }
+  - type: input
+    id: side
+    attributes: { label: "What do they show?", placeholder: "Main door, east side, from the path to the library" }
+  - type: input
+    id: credit
+    attributes: { label: Name or handle for the credit, description: Leave empty if you do not want to be named. }
+  - type: checkboxes
+    id: rights
+    attributes:
+      label: Please confirm
+      options:
+        - label: I took these myself, from a place that is open to everyone, and no faces or number plates can be recognised
+          required: true
+        - label: I share them under CC BY 4.0, so this project and others may use them with credit
+          required: true

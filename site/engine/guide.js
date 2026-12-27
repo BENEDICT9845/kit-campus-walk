@@ -19,7 +19,7 @@ void main(){float s=vS.x-uTime*1.1;float c=fract((s-abs(vS.y)*0.32)/1.7);
   })); m.frustumCulled = false; m.renderOrder = -2; m.userData.noShadow = true; m.userData.noEnv = true; m.visible = false; group.add(m); return m; };
   Object.assign(uni, { uShow: { value: 1 }, uLow: { value: new T.Vector3(0.05, 0.55, 0.52) }, uHigh: { value: new T.Vector3(0.78, 1, 0.96) } });
   const hintU = { uTime: U.uTime, uCam: U.uCam, uDone: { value: -9 }, uLen: { value: 1 }, uShow: { value: 0 }, uLow: { value: new T.Vector3(0.85, 0.45, 0.05) }, uHigh: { value: new T.Vector3(1, 0.93, 0.6) } };
-  const band = line(uni), way = line(hintU); let wayT = 0;
+  const band = line(uni), way = line(hintU); let wayT = 0, wayR = null;
   // door marker
   const g = new T.CylinderGeometry(1.15, 1.15, 14, 28, 1, true); g.translate(0, 7, 0);
   const ring = new T.RingGeometry(0.95, 1.5, 36); ring.rotateX(-Math.PI / 2); ring.translate(0, 0.05, 0);
@@ -55,9 +55,10 @@ void main(){float d=distance(vP.xz,uCam.xz);float a=vU.y<-0.5?(0.55+0.25*sin(uTi
     const near = kind === 'near', e = near ? P[n - 1] : door || P[n - 1]; uni.uCol.value = near ? 0 : 1; kind === 'confirmed' ? uni.uTint.value.set(0.35, 1, 0.9) : uni.uTint.value.set(1, 0.72, 0.25); mark.scale.set(near ? 3 : 1, 1, near ? 3 : 1); mark.position.set(e[0], 0, e[1]); mark.updateMatrixWorld(true); mark.visible = true;
   }
   // the open way around something: route = { pts, cum, len }, shown for `secs` seconds
-  function hint(route, secs = 9) { way.geometry.dispose(); way.geometry = strip(route, 0.42, 0.05); way.visible = true; hintU.uLen.value = route.len; wayT = secs; }
+  function hint(route, secs = 14) { wayR = route; way.geometry.dispose(); way.geometry = strip(route, 0.42, 0.05); way.visible = true; hintU.uLen.value = route.len; wayT = secs; }
   function tick(dt) { if (!way.visible) return; wayT -= dt; hintU.uShow.value = Math.max(0, Math.min(1, wayT)); if (wayT <= 0) way.visible = false; }
-  return { group, set, hint, tick, get hinting() { return way.visible; }, progress(s) { uni.uDone.value = s; }, clear() { band.visible = false; mark.visible = false; } };
+  return { group, set, hint, tick, // the open way on show, if any
+    get hinting() { return way.visible ? wayR : null; }, progress(s) { uni.uDone.value = s; }, clear() { band.visible = false; mark.visible = false; } };
 }
 
 // Where the campus map ends: a pale hatched line on the ground all along the outline (wider where a

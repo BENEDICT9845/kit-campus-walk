@@ -1,7 +1,9 @@
-import json,zipfile,os,math
+# Reads the city's 3D building model. Usage: python3 wide/lod.py path/to/cityjson_archive.zip
+import json,zipfile,os,math,sys
+if len(sys.argv)<2: sys.exit('usage: python3 wide/lod.py path/to/cityjson_archive.zip (see DATA.md for the source)')
 from pyproj import Transformer
 T=Transformer.from_crs(4326,25832,always_xy=True);c=T.transform(8.41638,49.01189)
-Z=zipfile.ZipFile('/home/claude/kit/lod2/c.zip');out=[]
+Z=zipfile.ZipFile(sys.argv[1]);out=[]
 X0,X1,Z0,Z1=-810,690,-705,345
 for n in Z.namelist():
     if not n.endswith('.json'):continue

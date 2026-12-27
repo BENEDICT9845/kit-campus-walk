@@ -32,6 +32,12 @@ export function createUI({ nav, guide, signs, walker, audio, opts = {} }) {
     a = Math.atan2(Math.sin(a), Math.cos(a)) * 180 / Math.PI; return Math.abs(a) < 35 ? 'ahead' : Math.abs(a) > 140 ? 'behind you' : a > 0 ? 'to your right' : 'to your left';
   }
 
+  // where a way starts, seen from the visitor
+  function side(way) {
+    let i = 1; while (i < way.pts.length - 1 && way.cum[i] < 5) i++;
+    const p = way.pts[i]; let a = Math.atan2(p[0] - st.x, -(p[1] - st.z)) - st.bearing; a = Math.atan2(Math.sin(a), Math.cos(a));
+    return Math.abs(a) > 2.3 ? 'behind you' : a > 0.35 ? 'on your right' : a < -0.35 ? 'on your left' : 'ahead of you';
+  }
   // the first metres of the way round a building towards where the visitor wanted to go, or from the edge of the map back to a path
   function openWay(edge) {
     const sb = Math.sin(st.bearing), cb = -Math.cos(st.bearing);
@@ -186,6 +192,10 @@ export function createUI({ nav, guide, signs, walker, audio, opts = {} }) {
       }
       g.strokeStyle = pass ? 'rgba(255,255,255,.13)' : 'rgba(255,255,255,.30)'; g.lineWidth = pass ? Math.max(2, 5 * scale) : Math.max(1, 1.6 * scale); g.stroke();
     }
+    if (guide.hinting) {                                                  // the open way after being blocked
+      g.beginPath(); guide.hinting.pts.forEach((p, i) => { const q = T(p[0], p[1]); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); });
+      g.strokeStyle = '#ffc861'; g.lineWidth = big ? 4 : 3.5; g.lineJoin = 'round'; g.stroke();
+    }
     if (route) {
       g.beginPath(); route.pts.forEach((p, i) => { const q = T(p[0], p[1]); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); });
       g.strokeStyle = AC; g.lineWidth = big ? 4 : 3.5; g.lineJoin = 'round'; g.stroke();
@@ -269,7 +279,7 @@ export function createUI({ nav, guide, signs, walker, audio, opts = {} }) {
     onBlocked(what) {
       if (route && !arrived) reroute(true);                                  // the green line now starts at the visitor's feet
       const way = turnTo(), open = !way && openWay(what === 'edge'); if (open) guide.hint(open);
-      const go = way ? 'Follow the green line' + (way === 'ahead' ? '.' : ' ' + way + '.') : open ? 'The arrows show the open way.' : '';
+      const go = way ? 'Follow the green line' + (way === 'ahead' ? '.' : ' ' + way + '.') : open ? 'The arrows ' + side(open) + ' show the open way.' : '';
       if (what === 'edge') { toast('The campus map ends here. ' + (go || 'Turn around to keep exploring.'), 4500); return; }
       const d = building(4), name = d ? nav.short(d) : 'This building';
       toast(name[0].toUpperCase() + name.slice(1) + ' is in the way. ' + (go || 'Walk around it.'), 4500);

@@ -1,0 +1,22 @@
+name: An idea
+description: A new use, a game, a tour or a feature that could be built on the campus
+title: "Idea: "
+labels: [idea]
+body:
+  - type: input
+    id: who
+    attributes: { label: "Who is it for?", placeholder: "First-semester students in their first week" }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: "What do they do, step by step?", placeholder: "1. Open the link\n2. ...\n3. ..." }
+    validations: { required: true }
+  - type: textarea
+    id: needs
+    attributes: { label: "What would it need that is not there yet?", description: "For example places, texts, photos or a new button. A guess is fine." }
+  - type: dropdown
+    id: help
+    attributes:
+      label: Would you like to work on it?
+      options: [I want to build it, I can help, I leave it to others]
+    validations: { required: true }

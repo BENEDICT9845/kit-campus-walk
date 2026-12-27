@@ -1,6 +1,6 @@
 # Top-view audit of the 3D campus
 
-27 December 2026. Every check compares the 3D model with the 2026 aerial photo (20 cm) and the map data. Rerun with `python3 wide/audit.py`.
+27 December 2026. Every check compares the 3D model with the 2026 aerial photo (20 cm) and the map data. Rerun with `python3 wide/audit.py`. Entrances and the edge were reworked after this audit (version 0.4); README.md has the current numbers.
 
 ## Result in one table
 
@@ -23,7 +23,7 @@
 - **Wall colours and fronts.** Only roofs are visible from above. The map has a wall colour for 44 numbered buildings, a floor count for 124 and a construction year for 78. None of this is used yet.
 - **Which door is the main one.** Paths ending at a wall give a likely door for 12 buildings. The other 60 need someone who knows the building.
 - **Ground under trees.** Crowns hide what is below.
-- **Passages through buildings.** A route can cross a building where a real passage exists.
+- **Passages through buildings.** Since version 0.4 routes always go around, also where a real passage exists.
 
 ## Numbered buildings whose outline the 3D model covers less than 80%
 

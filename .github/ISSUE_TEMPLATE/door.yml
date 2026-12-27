@@ -16,7 +16,7 @@ body:
     validations: { required: true }
   - type: textarea
     id: note
-    attributes: { label: How do you recognise it?, placeholder: "Glass doors on the east side, next to the bike stands" }
+    attributes: { label: "How do you recognise it?", placeholder: "Glass doors on the east side, next to the bike stands" }
   - type: checkboxes
     id: source
     attributes:

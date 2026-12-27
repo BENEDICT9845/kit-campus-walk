@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Try the app
+    url: https://kit-walk.netlify.app
+    about: Have a look first, on your phone or computer.
