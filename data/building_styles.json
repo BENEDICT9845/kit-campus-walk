@@ -1,0 +1,13 @@
+{
+ "_about": "Looks for single buildings, by the last 8 characters of the city-model id. Numbers are style codes in site/places/informatikom/city.js. Based on open street photos (Panoramax, ZX Streetview, 10 Sep 2024), used as visual reference only.",
+ "styles": {
+  "40001o7r": 20,
+  "40001ej5": 21,
+  "40001UHd": 19
+ },
+ "notes": {
+  "40001o7r": "High-rise west of Durlacher Tor: pale front with salmon-pink panels",
+  "40001ej5": "Low red-brown building at the Durlacher Tor stop",
+  "40001UHd": "St. Bernhard church with its tall spire: sandstone"
+ }
+}

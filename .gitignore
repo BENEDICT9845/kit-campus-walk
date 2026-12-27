@@ -1,0 +1,9 @@
+wide/*.json
+wide/*.jpg
+route/*.json
+route/*.jpg
+work/
+shots/
+__pycache__/
+data/lod2/
+wide/trees_cache.npy

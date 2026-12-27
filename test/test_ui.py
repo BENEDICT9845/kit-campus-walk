@@ -1,0 +1,100 @@
+# Interface and behaviour tests in headless Chromium (software GL). Run from the project folder: python3 test/test_ui.py
+import asyncio,sys,json,math
+sys.path.insert(0,'/home/claude/kom/tools')
+from kit import *
+from playwright.async_api import async_playwright
+OUT=ROOT+'/shots/'
+SMALL="[...document.querySelectorAll('body *')].filter(e=>e.offsetParent&&e.childNodes.length&&[...e.childNodes].some(n=>n.nodeType==3&&n.nodeValue.trim())&&parseFloat(getComputedStyle(e).fontSize)<13).map(e=>e.id||e.className||e.tagName)"
+async def main():
+    srv=serve();res={}
+    async with async_playwright() as pw:
+        for W,H,mob,dpr in((390,844,True,2),(360,640,True,2),(1280,800,False,1)):
+            log=[];b,c,g,log=await open_page(pw,W,H,mobile=mob,dpr=dpr,debug=False,log=log);tag=f'{W}x{H}'
+            await g.wait_for_timeout(400);await g.screenshot(path=f'{OUT}start_{tag}.jpg',type='jpeg',quality=85)
+            txt=await g.inner_text('#start');assert 'find your building' in txt and 'not affiliated with KIT' in txt and 'OpenStreetMap' in txt and 'Stadt Karlsruhe' in txt and 'LGL-BW' in txt
+            await g.wait_for_function("!document.getElementById('go').disabled",timeout=240000)
+            await g.click('#go');await g.wait_for_timeout(2500)
+            s0=await g.evaluate('__state()');r={'start':s0}
+            await g.screenshot(path=f'{OUT}view_{tag}.jpg',type='jpeg',quality=85)
+            if mob:
+                cd=await c.new_cdp_session(g);T=lambda t,pts:cd.send('Input.dispatchTouchEvent',{'type':t,'touchPoints':[{'x':x,'y':y,'id':i} for i,(x,y) in enumerate(pts)]})
+                await T('touchStart',[(W*0.6,H*0.4)])
+                for i in range(1,9):await T('touchMove',[(W*0.6-i*12,H*0.4+i*3)]);await g.wait_for_timeout(60)
+                await T('touchEnd',[]);await g.wait_for_timeout(900);s1=await g.evaluate('__state()');r['look']=s1;assert abs(s1['bearing']-s0['bearing'])>5,'look did not turn'
+                await T('touchStart',[(70,H*0.8)]);await T('touchMove',[(70,H*0.8-25)]);await T('touchMove',[(70,H*0.8-48)]);await g.wait_for_timeout(300)
+                r['stick']=await g.evaluate("getComputedStyle(document.getElementById('stick')).display");await g.wait_for_timeout(5000)
+                await T('touchEnd',[]);s2=await g.evaluate('__state()');r['walk']=s2;assert math.hypot(s2['x']-s1['x'],s2['z']-s1['z'])>0.3,'stick did not walk'
+            else:
+                await g.mouse.move(700,400);await g.mouse.down();await g.mouse.move(520,430,steps=6);await g.mouse.up();await g.wait_for_timeout(800)
+                s1=await g.evaluate('__state()');assert abs(s1['bearing']-s0['bearing'])>5
+                await g.keyboard.down('KeyW');await g.wait_for_timeout(5000);await g.keyboard.up('KeyW');s2=await g.evaluate('__state()');r['keys']=s2;assert math.hypot(s2['x']-s1['x'],s2['z']-s1['z'])>0.3
+                await g.set_viewport_size({'width':900,'height':700});await g.wait_for_timeout(1500)
+            # search -> route
+            await g.click('#qTo');await g.wait_for_timeout(600);r['rows']=await g.evaluate("document.querySelectorAll('#res .row').length");assert r['rows']>100
+            r['small_sheet']=await g.evaluate(SMALL);await g.screenshot(path=f'{OUT}search_{tag}.jpg',type='jpeg',quality=85)
+            await g.fill('#qi','3095');await g.wait_for_timeout(500);first=await g.inner_text('#res .row');assert 'Audimax' in first,first
+            await g.click('#res .row');await g.wait_for_timeout(2500)
+            r['turn']=(await g.inner_text('#turn')).replace('\n',' | ');r['eta']=(await g.inner_text('#eta')).replace('\n',' | ');assert ' m' in r['eta'] and 'Audimax' in r['eta']
+            await g.screenshot(path=f'{OUT}route_{tag}.jpg',type='jpeg',quality=85)
+            await g.click('#mini');await g.wait_for_timeout(1200);r['steps']=await g.evaluate("document.querySelectorAll('#steps li').length");assert r['steps']>=3
+            r['small_map']=await g.evaluate(SMALL);await g.screenshot(path=f'{OUT}map_{tag}.jpg',type='jpeg',quality=85);await g.click('#mBack')
+            r['perf']=await g.inner_text('#perf');r['overflow']=await g.evaluate('document.documentElement.scrollWidth-innerWidth')
+            r['small_text']=await g.evaluate(SMALL)
+            r['errors']=[l for l in log if l[0] in('error','pageerror')];res[tag]=r;print(tag,json.dumps(r));assert not r['errors'],r['errors'];assert r['overflow']<=0 and not r['small_text'] and not r['small_sheet'] and not r['small_map']
+            await b.close()
+        # ---- with the loop stopped: exact checks
+        b,c,g,log=await open_page(pw,390,844,mobile=True,dpr=1)
+        wide=await g.evaluate('__kit.wide()');print('wide',wide);assert wide and wide['trees']>1000
+        await g.evaluate('__kit.enter()')
+        cd=await c.new_cdp_session(g);T=lambda t,pts:cd.send('Input.dispatchTouchEvent',{'type':t,'touchPoints':[{'x':x,'y':y,'id':i} for i,(x,y) in enumerate(pts)]})
+        a=await g.evaluate('__kit.state()');await T('touchStart',[(150,560)]);await T('touchEnd',[])
+        bb=await g.evaluate('()=>{for(let i=0;i<200;i++)__kit.step(0.05);return __kit.state()}');print('tap walk',a,bb);assert math.hypot(bb['x']-a['x'],bb['z']-a['z'])>1,'tap did not walk'
+        # the approved spot: label and drawing load in all directions
+        worst={'calls':0,'triangles':0};labels=set()
+        for br in range(0,360,30):
+            for pit in(-25,5,40):
+                await g.evaluate('v=>__kit.set(v)',{'x':133.38,'z':83.54,'bearing':br,'pitch':pit});i=await g.evaluate('__kit.frame(0)');worst={k:max(worst[k],i[k]) for k in worst};labels.add(i['label'])
+        print('forecourt worst',worst,'labels',sorted(labels));assert 'InformatiKOM 1' in labels and any(l.startswith('KIT-Bibliothek') for l in labels)
+        # every destination: reachable, door point walkable, directions end with an arrival
+        chk=await g.evaluate('''()=>{const n=__kit.world.nav,o={n:0,bad:[],unwalk:[],len:{}};for(const d of n.data.dest){const r=n.route({x:137,z:100},d.node);if(!r){o.bad.push(d.id);continue}
+          const s=n.directions(r,d);if(!s.length||s[s.length-1].kind!=="arrive")o.bad.push(d.id);const p=n.nodePos(d.node);if(!n.region.ok(p.x,p.z))o.unwalk.push(d.id);o.n++;o.len[d.id]=Math.round(r.len)}return o}''')
+        print('destinations',chk['n'],'bad',chk['bad'],'door not walkable',chk['unwalk'],'Audimax',chk['len']['30.95'],'Gerthsen',chk['len'].get('30.21'));assert chk['n']>=140 and not chk['bad'] and not chk['unwalk'] and 300<chk['len']['30.95']<380
+        # the preview walks the whole way to the Audimax; drawing load is sampled on the way
+        await g.evaluate('v=>__kit.set(v)',{'x':137,'z':100,'bearing':22,'pitch':3});await g.evaluate("__kit.ui.setDest(__kit.ui.byId.get('30.95'),true)")
+        await g.click('#bPrev');along=[]
+        for k in range(14):
+            st=await g.evaluate('()=>{for(let i=0;i<160;i++)__kit.step(0.05);const f=__kit.frame(1);return Object.assign(__kit.state(),f,{auto:!!__kit.walker.st.auto})}')
+            along.append((st['x'],st['z'],st['calls'],st['triangles']));worst={k_:max(worst[k_],st[k_]) for k_ in worst}
+            if not st['auto']:break
+        end=await g.evaluate('__kit.state()');door=await g.evaluate("__kit.world.nav.nodePos(__kit.ui.dest.node)");dd=math.hypot(end['x']-door['x'],end['z']-door['z'])
+        print('preview ended',end,'metres from door',round(dd,1),'|',(await g.inner_text('#turn')).replace('\n',' | '));assert dd<6,'preview did not arrive'
+        assert 'You are at Audimax' in await g.inner_text('#turn')
+        # a long route: the preview is flown through in well under a minute, and "To door" jumps straight to the entrance
+        await g.evaluate('v=>__kit.set(v)',{'x':137,'z':100,'bearing':22,'pitch':3});await g.evaluate("__kit.ui.setDest(__kit.ui.byId.get('30.21'),true)")
+        await g.click('#bPrev');secs=0
+        for k in range(12):
+            au=await g.evaluate('()=>{for(let i=0;i<100;i++)__kit.step(0.05);__kit.frame(1);return !!__kit.walker.st.auto}');secs+=5
+            if not au:break
+        tx=await g.inner_text('#turn');print('long preview',secs,'s |',tx.replace('\n',' | '));assert secs<=60 and 'You are at' in tx,'long preview too slow or did not arrive'
+        await g.evaluate('v=>__kit.set(v)',{'x':137,'z':100,'bearing':22,'pitch':3});await g.evaluate("__kit.ui.setDest(__kit.ui.byId.get('10.50'),true)");await g.click('#bSkip');await g.evaluate('__kit.frame(0.3)')
+        tx=await g.inner_text('#turn');print('to door |',tx.replace('\n',' | '));assert 'You are at' in tx,'To door did not arrive'
+        sg=await g.evaluate("({n:__kit.world.signs.count,m:!!__kit.scene?.getObjectByName?.('signs')})");print('signs',sg);assert sg['n']>=140
+        # other parts of the campus
+        for i in ('30.21','10.50','50.34','11.40','20.40','40.40','10.21'):
+            p=await g.evaluate("i=>{const n=__kit.world.nav,d=n.data.dest.find(d=>d.id==i),p=n.nodePos(d.node);return [p.x,p.z,Math.atan2(d.x-p.x,-(d.z-p.z))*180/Math.PI]}",i)
+            for off in(0,120,240):
+                await g.evaluate('v=>__kit.set(v)',{'x':p[0],'z':p[1],'bearing':p[2]+off,'pitch':5});f=await g.evaluate('__kit.frame(0)');worst={k_:max(worst[k_],f[k_]) for k_ in worst}
+        print('worst anywhere',worst);assert worst['calls']<=100 and worst['triangles']<=250000
+        # walls: holding "forward" must never end inside InformatiKOM or on the road away from the crossing
+        for x,z,br in((137,100,60),(137,100,20),(134,95,270),(134,70,270),(60,72,0),(-20,10,90)):
+            await g.evaluate('v=>__kit.set(v)',{'x':x,'z':z,'bearing':br,'pitch':0})
+            d=await g.evaluate("()=>{const k=__kit;dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}));for(let i=0;i<800;i++)k.step(0.05);dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));const s=k.state();return [s.x,s.z]}")
+            print('push',(x,z,br),'->',d);inside=await g.evaluate("p=>{const n=__kit.world.nav;return n.data.dest.filter(d=>n.polyDist(d.p,p[0],p[1])===0&&d.id!=='KOM').map(d=>d.id)}",d)
+            assert not(148<d[0]<205 and 46<d[1]<86),'walked into InformatiKOM'
+            if (x,z,br)==(134,95,270):assert d[0]<112,'the road could not be crossed'
+            if inside:print('  note: ended inside outline of',inside)
+        print('info',await g.evaluate('JSON.stringify(__kit.info())'));print('log',[l for l in log if l[0]!='warning'])
+        await b.close()
+    if srv:srv.terminate()
+    print('ALL OK')
+asyncio.run(main())

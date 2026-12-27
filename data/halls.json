@@ -1,0 +1,89 @@
+{
+ "_about": "Lecture halls and other well-known rooms per building number. Source: lecture hall index of KIT's public site plan (Lageplan Campus Süd). Add or correct entries freely; they become search words for the building.",
+ "halls": {
+  "30.95": [
+   "Audimax",
+   "Hörsaal am Forum"
+  ],
+  "30.21": [
+   "Christian-Gerthsen-Hörsaal"
+  ],
+  "10.21": [
+   "Carl-Benz-Hörsaal",
+   "Gottlieb-Daimler-Hörsaal"
+  ],
+  "10.11": [
+   "Heinrich-Hertz-Hörsaal"
+  ],
+  "10.50": [
+   "Bauingenieure Großer Hörsaal",
+   "Bauingenieure Kleiner Hörsaal",
+   "Hörsaal 101",
+   "Hörsaal 102"
+  ],
+  "10.81": [
+   "Friedrich-Engesser-Hörsaal",
+   "Emil-Mosonyi-Hörsaal",
+   "Theodor-Rehbock-Hörsaal",
+   "HS 59",
+   "HS 93"
+  ],
+  "10.91": [
+   "Ferdinand-Redtenbacher-Hörsaal",
+   "Franz-Grashof-Hörsaal",
+   "Oberer Hörsaal Maschinenbau",
+   "Mittlerer Hörsaal Maschinenbau"
+  ],
+  "11.10": [
+   "Engelbert-Arnold-Hörsaal",
+   "Kleiner Hörsaal Elektrotechnik"
+  ],
+  "11.40": [
+   "Tulla-Hörsaal"
+  ],
+  "20.40": [
+   "Egon-Eiermann-Hörsaal",
+   "Fritz-Haller-Hörsaal",
+   "Architektur Hörsaal 9",
+   "HS 37",
+   "Neuer Hörsaal Architektur"
+  ],
+  "30.10": [
+   "Nachrichtentechnik-Hörsaal NTI"
+  ],
+  "30.33": [
+   "Messtechnik-Hörsaal MTI"
+  ],
+  "30.34": [
+   "Lichttechnik-Hörsaal LTI"
+  ],
+  "30.35": [
+   "Hochspannungstechnik-Hörsaal HSI"
+  ],
+  "30.41": [
+   "Chemie-Hörsaal 1",
+   "Chemie-Hörsaal 2",
+   "Chemie-Hörsaal 3"
+  ],
+  "30.45": [
+   "Anorganische Chemie AOC"
+  ],
+  "30.46": [
+   "Neuer Hörsaal Chemie"
+  ],
+  "40.40": [
+   "Hörsaal Sport"
+  ],
+  "40.50": [
+   "Engler-Bunte-Hörsaal"
+  ],
+  "50.35": [
+   "Hörsaal am Fasanengarten",
+   "HSaF"
+  ],
+  "50.34": [
+   "Informatik-Hörsaal",
+   "Informatikgebäude"
+  ]
+ }
+}

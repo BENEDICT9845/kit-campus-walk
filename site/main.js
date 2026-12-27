@@ -1,0 +1,115 @@
+// KIT Campus Süd way-finder: a 3D campus you can walk through, with search and directions, on a small reusable engine.
+// engine/  generic: renderer shell, light + baked shadows, geometry builder, trees, walking, labels
+// places/  one folder per spot; a place exports info + build()
+import * as T from 'three';
+import { createGL } from './engine/gl.js';
+import { placeholders, U } from './engine/shade.js';
+import { makeLoader } from './engine/load.js';
+import { createWalker } from './engine/walk.js';
+import { createLabels } from './engine/labels.js';
+import * as place from './places/informatikom/index.js';
+import { createSteps } from './engine/audio.js';
+import { createUI } from './ui.js';
+
+const $ = (id) => document.getElementById(id);
+const t0 = performance.now();
+const bar = $('bar').firstElementChild, go = $('go'), note = $('note');
+const DEBUG = location.hash.includes('debug');
+let wideReady = null, wideDone = false;
+let walker = null, world = null, labels = null, ready = 0, engine = null, clock = 0, ui = null;
+const audio = createSteps();
+
+const STEPS = ['ground', 'city', 'building', 'street', 'trees', 'campus', 'light', 'reflections'];
+let stepIdx = 0, byteFrac = 0;
+const showProgress = () => { bar.style.width = Math.round(Math.min(1, byteFrac * 0.55 + stepIdx / STEPS.length * 0.45) * 100) + '%'; };
+const nextFrame = () => new Promise(r => setTimeout(r, 0));
+
+function fail(e) {
+  console.error(e);
+  note.textContent = 'This device could not open the 3D view. Please reload, or try another browser.';
+  go.textContent = 'Could not load'; $('bar').style.visibility = 'hidden';
+}
+
+async function boot(saved) {
+  try {
+    engine = createGL($('c'), {
+      onFrame(dt) { clock += dt; walker.step(dt); world.update(dt, clock, walker.st); labels.update(dt, walker.st, place.info.eye); ui.tick(dt); },
+      onLost() { $('where').classList.add('on'); $('where').querySelector('b').textContent = '3D view paused'; $('where').querySelector('span').textContent = 'Reload the page to continue'; },
+      onRestored() { location.reload(); },
+    });
+    const { gl, scene, camera } = engine;
+    placeholders(gl);
+    const loader = makeLoader((l, t) => { byteFrac = t ? l / t : 0; showProgress(); });
+    world = await place.build({ gl, scene, camera, loader }, async (name) => { stepIdx = Math.max(stepIdx, STEPS.indexOf(name)); showProgress(); note.textContent = 'Building: ' + name; await nextFrame(); });
+    stepIdx = STEPS.length; showProgress();
+    const start = { ...place.info.start, ...(saved && saved.x !== undefined ? saved : {}) };
+    walker = createWalker({ canvas: $('c'), camera, stickEl: $('stick'), start, region: world.nav.region, colliders: world.colliders, eye: place.info.eye,
+      onStep: (run) => audio.step(run), onArrive: () => ui.onArrive(), onManual: () => ui.onManual(), onBlocked: () => ui.onBlocked() });
+    addEventListener('resize', () => walker.setFov(camera.fov));
+    ui = createUI({ nav: world.nav, guide: world.guide, signs: world.signs, walker, audio, opts: { far: (x, z) => !wideDone && (Math.hypot(x - 135, z - 85) > 270 || x < -75 || z < -75) } });
+    labels = createLabels($('where'), world.labels);
+    gl.compile(scene, camera);
+    engine.render();
+    ready = ((performance.now() - t0) / 1000).toFixed(1);
+    note.textContent = 'Ready.'; go.disabled = false; go.textContent = 'Start';
+    go.onclick = enter;
+    setInterval(perf, 1000); perf();
+    if (DEBUG) debugHandle(); else engine.start();
+    // the wider campus arrives in the background; walking and routing already work
+    $('more').hidden = false;
+    wideReady = world.loadWide(makeLoader(), walker).then((r) => { wideDone = true; $('more').hidden = true; return r; }).catch((e) => { console.error(e); $('more').hidden = true; ui.toast('The wider campus could not be loaded. Routes still work on the map.'); });
+    if (saved && saved.on) enter();
+  } catch (e) { fail(e); }
+}
+
+function enter() {
+  if (walker.st.on) return;
+  walker.st.on = true;
+  const s = $('start'); s.classList.add('off'); setTimeout(() => s.remove(), 600);
+  $('hud').classList.add('on');
+  const coarse = matchMedia('(pointer:coarse)').matches;
+  if (!ui.fromHash()) ui.toast(coarse ? 'Tap "Where to?" to pick a building. Drag to look, left thumb walks.' : 'Click "Where to?" to pick a building. Drag to look, W A S D to walk.', 8000);
+}
+
+function perf() {
+  let bytes = 0;
+  try { for (const r of performance.getEntriesByType('resource')) bytes += r.transferSize || r.encodedBodySize || 0; } catch (e) { /* not available */ }
+  const s = engine.stats;
+  $('perf').textContent = `${s.fps || '–'} fps · ready in ${ready} s · ${(bytes / 1e6).toFixed(1)} MB`;
+}
+
+// Debug handle, only with #debug: the loop is stopped; set a view, render single frames.
+function debugHandle() {
+  const { camera, gl, scene } = engine;
+  window.__kit = {
+    stop: () => engine.stop(), start: () => engine.start(), enter,
+    // position / bearing (degrees) / pitch (degrees) / fov (vertical degrees) / eye height / roll
+    set(v) {
+      const st = walker.st;
+      if (v.x !== undefined) st.x = v.x; if (v.z !== undefined) st.z = v.z;
+      if (v.bearing !== undefined) st.bearing = v.bearing * Math.PI / 180; if (v.pitch !== undefined) st.pitch = v.pitch * Math.PI / 180;
+      if (v.fov !== undefined) { engine.setFov(v.fov); walker.setFov(v.fov); }
+      walker.place(0, (v.roll || 0) * Math.PI / 180); if (v.eye !== undefined) { camera.position.y = v.eye; camera.updateMatrixWorld(); }
+      return this.state();
+    },
+    // exact camera: position + right/up/forward unit vectors in world space (for calibrated photo comparisons)
+    view(v) {
+      if (v.fov !== undefined) engine.setFov(v.fov);
+      const r = v.right, u = v.up, f = v.fwd, m = new T.Matrix4();
+      m.set(r[0], u[0], -f[0], v.pos[0], r[1], u[1], -f[1], v.pos[1], r[2], u[2], -f[2], v.pos[2], 0, 0, 0, 1);
+      camera.matrixAutoUpdate = false; camera.matrix.copy(m); camera.matrix.decompose(camera.position, camera.quaternion, camera.scale); camera.updateMatrixWorld(true);
+    },
+    // advance time by dt seconds (animation), render one frame, return counters
+    frame(dt = 0) { clock += dt; U.uTime.value += dt; world.update(dt, clock, walker.st); ui.tick(Math.max(dt, 0.3)); labels.update(1, walker.st, place.info.eye); engine.render(); return { calls: engine.stats.calls, triangles: engine.stats.triangles, label: labels.current() }; },
+    step(dt) { walker.step(dt); },
+    state() { const s = walker.st; return { x: +s.x.toFixed(2), z: +s.z.toFixed(2), bearing: +(s.bearing * 180 / Math.PI).toFixed(1), pitch: +(s.pitch * 180 / Math.PI).toFixed(1), fov: camera.fov }; },
+    info() { return { mem: gl.info.memory, programs: gl.info.programs.length, dpr: engine.stats.dpr }; },
+    engine, scene, U, world, walker, wide: () => wideReady, get ui() { return ui; },
+  };
+}
+window.__state = () => (walker ? { x: +walker.st.x.toFixed(2), z: +walker.st.z.toFixed(2), bearing: +(walker.st.bearing * 180 / Math.PI).toFixed(1), pitch: +(walker.st.pitch * 180 / Math.PI).toFixed(1), on: walker.st.on } : null);
+
+// keep position across hot reloads of the hosting page
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => (walker ? { x: walker.st.x, z: walker.st.z, bearing: walker.st.bearing, pitch: walker.st.pitch, on: walker.st.on } : {}));
+if (hot?.ready) hot.ready(boot); else boot(hot?.data || {});

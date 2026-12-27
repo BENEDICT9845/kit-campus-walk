@@ -1,0 +1,9 @@
+{
+ "_about": "Buildings that are in the city's 3D model but no longer stand. Key: last 8 characters of the model id. Checked against the 2026 aerial photo (LGL-BW). Add an entry when you know a building is gone.",
+ "removed": {
+  "40001o8L": "Campus, about 60 m east of the Gerthsen lecture hall: open storage yard in the photo, no roof",
+  "40001wKP": "City block west of campus: courtyard with trees and parking in the photo",
+  "40001moD": "City block south-west of campus: open yard in the photo",
+  "40001llY": "City block south-west of campus: open yard in the photo"
+ }
+}
