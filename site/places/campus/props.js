@@ -42,11 +42,13 @@ function table(B, x, z, rot) {
   for (const s of [-0.7, 0.7]) B.box(x + Math.cos(a) * s, 0.36, z + Math.sin(a) * s, 0.07, 0.72, 1.5, DARK, ry, 3);
 }
 
-export function buildProps(pr) {
+// pause: an async function, called often enough that no piece of the work holds up a frame
+export async function buildProps(pr, pause) {
   const group = new T.Group(); group.name = 'campus-props';
   const cells = new Map(), cell = (x, z) => { const k = Math.floor(x / CELL) + ',' + Math.floor(z / CELL); let c = cells.get(k); if (!c) cells.set(k, c = { B: new Builder(), x: (Math.floor(x / CELL) + 0.5) * CELL, z: (Math.floor(z / CELL) + 0.5) * CELL }); return c.B; };
   const K = new Builder(), r = rng(977), posts = [], count = { lamps: 0, benches: 0, bikes: 0 };
   for (let i = 0; i < pr.length; i += 5) {
+    if (i % 300 === 0) await pause();
     const x = pr[i] / 10, z = pr[i + 1] / 10, kind = pr[i + 2], rot = pr[i + 3], n = pr[i + 4], B = cell(x, z);
     if (kind < 2) { lamp(B, x, z, kind === 1, rot); posts.push([x, z, 0.16]); count.lamps++; }
     else if (kind === 2) { bench(B, x, z, rot); posts.push([x, z, 0.55]); count.benches++; }
@@ -70,10 +72,10 @@ export function buildProps(pr) {
       }
     }
   }
-  const solid = solidMaterial(), list = [];
-  for (const c of cells.values()) { if (!c.B.p.length) continue; const m = new T.Mesh(c.B.build(), solid); m.name = 'props'; m.visible = false; group.add(m); list.push({ m, x: c.x, z: c.z }); }
-  if (K.p.length) { const m = new T.Mesh(K.build(), decalMaterial(bikeTexture())); m.name = 'parked-bikes'; m.userData.noEnv = true; group.add(m); }
+  const solid = solidMaterial(), list = []; let bikes = null;
+  for (const c of cells.values()) { if (!c.B.p.length) continue; const m = new T.Mesh(c.B.build(), solid); m.name = 'props'; m.visible = false; group.add(m); list.push({ m, x: c.x, z: c.z }); await pause(); }
+  if (K.p.length) { const m = new T.Mesh(K.build(), decalMaterial(bikeTexture())); m.name = 'parked-bikes'; m.visible = false; bikes = m; m.userData.noEnv = true; group.add(m); }
   // only the squares near the visitor are drawn
-  function update(x, z) { for (const c of list) c.m.visible = Math.max(Math.abs(c.x - x), Math.abs(c.z - z)) < SHOW + CELL / 2; }
+  function update(x, z) { if (bikes) bikes.visible = true; for (const c of list) c.m.visible = Math.max(Math.abs(c.x - x), Math.abs(c.z - z)) < SHOW + CELL / 2; }
   return { group, update, posts, count };
 }

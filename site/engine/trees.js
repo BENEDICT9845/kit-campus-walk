@@ -76,21 +76,29 @@ export function treeGeometry(spec, seed, lod) {
 
 const VS = /* glsl */`
 uniform float uTime;
-attribute vec4 aC;attribute float aW;attribute vec3 iT;
-varying vec3 vP,vN,vT;varying vec4 vC;varying vec2 vU;
+attribute vec4 aC;attribute float aW;attribute vec3 iT;attribute vec2 iF;uniform vec2 uVis;
+varying vec3 vP,vN,vT;varying vec4 vC;varying vec2 vU,vF;
 void main(){
   vec4 w=WMAT*vec4(position,1.);
 #ifndef DEPTH
   float ph=w.x*0.31+w.z*0.27;
   w.xyz+=aW*vec3(sin(uTime*1.25+ph),sin(uTime*1.7+ph*1.3)*0.5,cos(uTime*1.05+ph*0.8))*0.045;
 #endif
+  // a tree near the border of two detail levels is drawn in both, and one dissolves into the other
+  vF=vec2(2.,-1.);
+#if defined(USE_INSTANCING)&&!defined(DEPTH)
+  float vd=distance(instanceMatrix[3].xz,uVis);
+  if(iF.x>0.)vF.x=smoothstep(iF.x-2.,iF.x+2.,vd);if(iF.y>0.)vF.y=smoothstep(iF.y-2.,iF.y+2.,vd);
+  if(vF.x<=0.||vF.y>=1.){gl_Position=vec4(2.,2.,2.,1.);return;}
+#endif
   vP=w.xyz;vN=normalize(mat3(WMAT)*normal);vC=aC;vU=uv;vT=iT;
   gl_Position=projectionMatrix*viewMatrix*w;
 }`;
 const FS = /* glsl */`
-varying vec3 vP,vN,vT;varying vec4 vC;varying vec2 vU;
+varying vec3 vP,vN,vT;varying vec4 vC;varying vec2 vU,vF;
 uniform sampler2D uLeaf;
 void main(){
+  if(vF.x<1.||vF.y>0.){float h=h1(floor(gl_FragCoord.xy));if(h>=vF.x||h<vF.y)discard;}
   vec3 n=normalize(vN);
   if(vU.x<-0.5){                                   // wood
     vec3 a=lin(vC.rgb)*(0.8+0.4*texture2D(uNoise,vec2(vP.x+vP.z,vP.y*0.35)).r);
@@ -138,46 +146,67 @@ export function buildForest(list, species, mats, lodOf) {
   return group;
 }
 
-// The same forest for a large area: every tree is drawn at the level of detail that fits its
-// distance to the visitor, re-sorted when the visitor has moved a few metres. Per species:
-// two shapes for the near levels, one for the far ones; each is one instanced draw call.
-export function buildForestDynamic(list, species, mats, { r = [30, 72, 160, 340], cap = [40, 120] } = {}) {
+// The same forest for a large area: every tree is drawn at the level of detail that fits its distance
+// to the visitor. Per species: two shapes for the near levels, one for the far ones; each is one
+// instanced draw call. The levels are sorted again one species per frame, never all at once, and only
+// the used part of a buffer is sent. Near a border a tree is listed in both levels and dissolves.
+// With `pause` (an async function) the shapes are made one at a time and a promise is returned.
+export function buildForestDynamic(list, species, mats, { r = [30, 72, 160, 340], cap = [40, 120], pause = null } = {}) {
   const group = new T.Group(); group.name = 'trees';
   const N = list.length, M = new Float32Array(N * 16), tint = new Float32Array(N * 3), o = new T.Object3D();
-  const kinds = new Map();
+  const kinds = new Map(), jobs = [];
   list.forEach((t, i) => {
     const R0 = (species[t.kind] || species[1]).R0 || 3.6;
     o.position.set(t.x, 0, t.z); o.rotation.set(0, t.rot || 0, 0); o.scale.set(t.r / R0, t.h / 10, t.r / R0); o.updateMatrix(); o.matrix.toArray(M, i * 16);
     tint.set(t.tint, i * 3);
-    let k = kinds.get(t.kind); if (!k) kinds.set(t.kind, k = { kind: t.kind, items: [], meshes: [] }); k.items.push(i);
+    let k = kinds.get(t.kind); if (!k) kinds.set(t.kind, k = { kind: t.kind, items: [], meshes: [], tris: 0 }); k.items.push(i);
   });
   for (const k of kinds.values()) {
     const spec = species[k.kind] || species[1], n = k.items.length;
-    const mk = (lod, v, size) => {
+    const mk = (lod, v, size) => jobs.push(() => {
       const geo = treeGeometry(spec, 101 + k.kind * 17 + v * 53, lod), m = new T.InstancedMesh(geo, mats.mat, size);
-      geo.setAttribute('iT', new T.InstancedBufferAttribute(new Float32Array(size * 3), 3));
-      m.count = 0; m.visible = false; m.frustumCulled = false; m.userData.depthMat = mats.depth; m.name = 'trees-' + k.kind + '-' + lod + '-' + v; m.userData.cap = size; m.userData.tris = geo.userData.tris;
-      group.add(m); return m;
-    };
+      geo.setAttribute('iT', new T.InstancedBufferAttribute(new Float32Array(size * 3), 3)); geo.setAttribute('iF', new T.InstancedBufferAttribute(new Float32Array(size * 2), 2));
+      m.count = 0; m.visible = false; m.frustumCulled = false; m.name = 'trees-' + k.kind + '-' + lod + '-' + v;
+      Object.assign(m.userData, { depthMat: mats.depth, cap: size, tris: geo.userData.tris, tree: true, farOnly: lod === 3 });
+      group.add(m); k.meshes[lod][v] = m;
+    });
     const c0 = Math.min(n, cap[0]), c1 = Math.min(n, cap[1]);
-    k.meshes = [[mk(0, 0, c0), n > 1 ? mk(0, 1, c0) : null], [mk(1, 0, c1), n > 1 ? mk(1, 1, c1) : null], [mk(2, 0, n)], [mk(3, 0, n)]];
+    k.meshes = [[], [], [], []]; mk(0, 0, c0); mk(1, 0, c1); mk(2, 0, n); mk(3, 0, n); if (n > 1) { mk(0, 1, c0); mk(1, 1, c1); }
   }
-  let lx = 1e9, lz = 1e9;
-  function update(x, z, force) {
-    if (!force && Math.hypot(x - lx, z - lz) < 3) return false;
-    lx = x; lz = z; let tris = 0;
-    for (const k of kinds.values()) {
-      for (const row of k.meshes) for (const m of row) if (m) m.count = 0;
-      for (const i of k.items) {
-        const d = Math.hypot(list[i].x - x, list[i].z - z); let lod = d < r[0] ? 0 : d < r[1] ? 1 : d < r[2] ? 2 : d < r[3] ? 3 : 4;
-        let m = null;
-        for (; lod < 4; lod++) { const row = k.meshes[lod]; m = row[row[1] ? i % 2 : 0]; if (m.count < m.userData.cap) break; m = null; }
-        if (!m) continue;
-        const c = m.count++; m.instanceMatrix.array.set(M.subarray(i * 16, i * 16 + 16), c * 16); m.geometry.attributes.iT.array.set(tint.subarray(i * 3, i * 3 + 3), c * 3);
-      }
-      for (const row of k.meshes) for (const m of row) if (m) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.geometry.attributes.iT.needsUpdate = true; tris += m.count * m.userData.tris; } }
+  const all = [...kinds.values()]; let lx = 1e9, lz = 1e9, next = all.length;
+  const send = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; };
+  function put(m, i, fadeIn, fadeOut) {
+    const c = m.count++, g = m.geometry.attributes, f = g.iF.array;
+    m.instanceMatrix.array.set(M.subarray(i * 16, i * 16 + 16), c * 16); g.iT.array.set(tint.subarray(i * 3, i * 3 + 3), c * 3); f[c * 2] = fadeIn; f[c * 2 + 1] = fadeOut;
+  }
+  // slack: how far the visitor may move before this species is sorted again
+  function sort(k, x, z, slack) {
+    for (const row of k.meshes) for (const m of row) if (m) m.count = 0;
+    const w = 2 + slack, free = (lod, i) => { const row = k.meshes[lod], m = row[row[1] ? i % 2 : 0]; return m.count < m.userData.cap ? m : null; };
+    for (const i of k.items) {
+      const d = Math.hypot(list[i].x - x, list[i].z - z); if (d > r[3] + w) continue;
+      let lod = d < r[0] ? 0 : d < r[1] ? 1 : d < r[2] ? 2 : 3; const want = lod; let m = null;
+      for (; lod < 4; lod++) if ((m = free(lod, i))) break;
+      if (!m) continue;
+      // close to a border: also in the neighbouring level, if both have room
+      let other = null, up = 0; if (lod === want) { if (r[lod] - d < w) { up = 1; other = lod < 3 ? free(lod + 1, i) : null; } else if (lod && d - r[lod - 1] < w) { up = -1; other = free(lod - 1, i); } }
+      if (up === 1 && lod === 3) put(m, i, 0, r[3]);
+      else if (other && up === 1) { put(m, i, 0, r[lod]); put(other, i, r[lod], 0); }
+      else if (other) { put(m, i, r[lod - 1], 0); put(other, i, 0, r[lod - 1]); }
+      else put(m, i, 0, 0);
     }
-    group.userData.tris = tris; return true;
+    k.tris = 0;
+    for (const row of k.meshes) for (const m of row) if (m) { m.visible = m.count > 0; if (m.count) { send(m.instanceMatrix, m.count); send(m.geometry.attributes.iT, m.count); send(m.geometry.attributes.iF, m.count); k.tris += m.count * m.userData.tris; } }
+    group.userData.tris = all.reduce((a, q) => a + q.tris, 0);
   }
-  return { group, update, count: N };
+  // everything at once: at the start and after a jump to another place
+  function update(x, z) { lx = x; lz = z; next = all.length; for (const k of all) sort(k, x, z, 5); }
+  // a little per frame while walking; true when it did some work. speed in metres per second
+  function step(x, z, speed) {
+    if (next >= all.length) { const d = Math.hypot(x - lx, z - lz); if (d < 2) return false; if (d > 40) { update(x, z); return true; } lx = x; lz = z; next = 0; }
+    sort(all[next++], x, z, 2.2 + speed * 0.45); return true;
+  }
+  const forest = { group, update, step, count: N };
+  if (!pause) { for (const j of jobs) j(); return forest; }
+  return (async () => { for (const j of jobs) { j(); await pause(); } return forest; })();
 }

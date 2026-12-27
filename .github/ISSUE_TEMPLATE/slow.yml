@@ -8,7 +8,7 @@ body:
     validations: { required: true }
   - type: input
     id: line
-    attributes: { label: "The small grey line at the bottom left", placeholder: "41 fps · ready in 3.2 s · 2.1 MB" }
+    attributes: { label: "The small grey line at the bottom left", placeholder: "41 fps · longest wait 35 ms · ready in 3.2 s · 2.1 MB" }
   - type: textarea
     id: what
     attributes: { label: "What happens, and where on campus?" }

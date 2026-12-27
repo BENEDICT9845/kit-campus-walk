@@ -1,7 +1,7 @@
 // The place: forecourt of InformatiKOM 1 at KIT Campus Süd. Assembles ground, city model,
 // the hand-built building, street furniture, trees and background life on top of the engine.
 import * as T from 'three';
-import { U, bakeShadows, bakeEnv, skyMesh } from '../../engine/shade.js';
+import { U, createShadows, createWarmer, bakeEnv, skyMesh } from '../../engine/shade.js';
 import { noiseTexture, leafAtlas, grassTexture } from '../../engine/tex.js';
 import { treeMaterials, buildForestDynamic } from '../../engine/trees.js';
 import { b64 } from '../../engine/load.js';
@@ -86,13 +86,13 @@ export async function build(ctx, step) {
     return { x, z, h, r, kind, rot: s * 6.283, tint: [t[0] * (0.9 + s * 0.2), t[1] * (0.92 + ((i * 31) % 10) * 0.016), t[2] * (0.85 + s * 0.3)] };
   });
   addCrowns(list, species);
-  const forest = buildForestDynamic(list, species, mats); scene.add(forest.group); forest.update(info.start.x, info.start.z, true);
+  const forest = buildForestDynamic(list, species, mats); scene.add(forest.group); forest.update(info.start.x, info.start.z); U.uVis.value.set(info.start.x, info.start.z);
   scene.add(grassCards(grassTexture()));
   const life = buildLife(drain); scene.add(life.group);
   scene.updateMatrixWorld(true);
   await step('light');
-  const sh = { near: { x: info.start.x, z: info.start.z, ...NEAR }, far: { x: info.start.x - 20, z: info.start.z, ...FAR } };
-  bakeShadows(gl, scene, sh);
+  const sh = createShadows(gl, scene, [{ x: info.start.x, z: info.start.z, ...NEAR }, { x: info.start.x - 20, z: info.start.z, ...FAR }]);
+  sh.now();
   await step('reflections');
   bakeEnv(gl, scene, kom.envPoint, 512);
   const posts = [...kom.posts, ...fur.colliders];
@@ -113,40 +113,56 @@ export async function build(ctx, step) {
   }), U, aniso);
   scene.add(signs.mesh);
   const detail = [kom.group, fur.group];
-  let forest2 = null, props = null;
+  let forest2 = null, props = null, turn = 0, px = 1e9, pz = 1e9;
   return {
     colliders: { walls, posts }, crowns, labels, nav, guide, signs, life,
     // st: the visitor. Keeps tree detail, shadows and hand-built detail centred on where the visitor is.
+    // Each frame does one small piece of that work, so walking, running and the preview stay even.
     update(dt, time, st) {
       life.update(dt, time, st);
       if (!st) return;
-      if (forest.update(st.x, st.z)) {
-        if (forest2) forest2.update(st.x, st.z, true);
-        if (props) props.update(st.x, st.z);
-        const far = (st.x < 44 && st.z < 62) || st.x < 15 || Math.hypot(st.x - 150, st.z - 80) > 330;
-        for (const g of detail) g.visible = !far;
-        const dn = Math.hypot(st.x - sh.near.x, st.z - sh.near.z), df = Math.hypot(st.x - sh.far.x, st.z - sh.far.z);
-        if (df > 80) { sh.far.x = st.x; sh.far.z = st.z; sh.near.x = st.x; sh.near.z = st.z; bakeShadows(gl, scene, sh); }
-        else if (dn > 20) { sh.near.x = st.x + st.vx * 3; sh.near.z = st.z + st.vz * 3; bakeShadows(gl, scene, sh, 0); }
+      U.uVis.value.set(st.x, st.z);
+      const v = Math.hypot(st.vx, st.vz), moved = Math.hypot(st.x - px, st.z - pz), [near, far] = sh.areas;
+      const dn = Math.hypot(st.x - near.x, st.z - near.z), df = Math.hypot(st.x - far.x, st.z - far.z);
+      if (moved > 3) {
+        px = st.x; pz = st.z; if (props) props.update(st.x, st.z);
+        const off = (st.x < 44 && st.z < 62) || st.x < 15 || Math.hypot(st.x - 150, st.z - 80) > 330;
+        for (const g of detail) g.visible = !off;
       }
+      if (moved > 40) {                                     // a jump to another place: everything at once, behind the change of view
+        forest.update(st.x, st.z); if (forest2) forest2.update(st.x, st.z);
+        far.x = near.x = st.x; far.z = near.z = st.z; sh.now(); return;
+      }
+      if (sh.busy) sh.step(40000);
+      else if (dn > 20) { const l = Math.min(16, v * 2) / (v || 1); sh.start(0, st.x + st.vx * l, st.z + st.vz * l); }          // ahead of the visitor
+      else if (df > 80) { const l = Math.min(60, v * 6) / (v || 1); sh.start(1, st.x + st.vx * l, st.z + st.vz * l); }
+      if (!sh.holdTrees) { const f = forest2 && turn++ % 2 ? forest2 : forest; f.step(st.x, st.z, v); }
     },
-    rebake() { bakeShadows(gl, scene, sh); bakeEnv(gl, scene, kom.envPoint, 512); },
+    rebake() { sh.now(); bakeEnv(gl, scene, kom.envPoint, 512); },
     // The rest of the campus in plain quality, fetched after the first view is ready: buildings, trees, ground.
+    // It is put together in small pieces with a frame in between, because the visitor may already be walking.
     async loadWide(ld, walker) {
+      const pause = () => new Promise((ok) => { let done = false; const go = () => { if (!done) { done = true; ok(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 100); });
+      const warm = createWarmer(gl, scene, ctx.camera), add = async (m) => { m.updateMatrixWorld(true); scene.add(m); warm(m); await pause(); };
       const [bin, wide, mask] = await Promise.all([ld.bin(...info.files.bin), ld.texture(...info.files.wide, { aniso }), ld.texture(...info.files.mask, { aniso: 1 })]);
+      await pause(); gl.initTexture(wide); await pause(); gl.initTexture(mask); await pause();
       const [x0, z0, x1, z1] = bin.box; U.uWide.value = wide; U.uMask.value = mask; U.uBox.value.set(x0, z0, 1 / (x1 - x0), 1 / (z1 - z0));
       for (let i = 0; i < bin.parts; i++) {
         const part = { p: bin['cp' + i], n: bin['cn' + i], u: bin['cu' + i], s: bin['cs' + i], i: bin['ci' + i], ps: bin.ps };
-        const m = buildCity(null, far, part); m.name = 'city-wide-' + i; scene.add(m); walls.push(...wallSegments(part));
+        const m = buildCity(null, far, part); m.name = 'city-wide-' + i; await add(m);
+        for (let a = 0; a < part.i.length; a += 24000) { for (const w of wallSegments({ ...part, i: part.i.subarray(a, a + 24000), wide: true })) walls.push(w); await pause(); }
       }
-      const aud = buildAudimax(); scene.add(aud.mesh); posts.push(...aud.posts);
-      walker.setWalls(walls);
+      const aud = buildAudimax(); await add(aud.mesh); posts.push(...aud.posts);
+      walker.setWalls(walls); await pause();
       const tr = bin.tr, more = [];
       for (let i = 0; i < tr.length; i += 5) { const kind = tr[i + 4], s = (i * 7919 % 500) / 500, t = tints[kind]; more.push({ x: tr[i] / 10, z: tr[i + 1] / 10, h: tr[i + 2] / 10, r: tr[i + 3] / 10, kind, rot: s * 6.283, tint: [t[0] * (0.9 + s * 0.2), t[1] * (0.92 + ((i * 31) % 10) * 0.016), t[2] * (0.85 + s * 0.3)] }); }
-      addCrowns(more, species);
-      forest2 = buildForestDynamic(more, species, mats, { cap: [24, 80], r: [26, 60, 140, 300] }); scene.add(forest2.group); forest2.update(walker.st.x, walker.st.z, true);
-      if (bin.pr) { props = buildProps(bin.pr); scene.add(props.group); posts.push(...props.posts); props.update(walker.st.x, walker.st.z); }
-      scene.updateMatrixWorld(true); gl.compile(scene, ctx.camera); bakeShadows(gl, scene, sh);
+      addCrowns(more, species); await pause();
+      const f2 = await buildForestDynamic(more, species, mats, { cap: [24, 80], r: [26, 60, 140, 300], pause }); f2.group.updateMatrixWorld(true); scene.add(f2.group);
+      for (const m of f2.group.children) { warm(m); await pause(); }
+      f2.update(walker.st.x, walker.st.z); forest2 = f2; await pause();
+      if (bin.pr) { const p = await buildProps(bin.pr, pause); p.group.updateMatrixWorld(true); scene.add(p.group); for (const m of p.group.children) { warm(m); await pause(); } props = p; posts.push(...p.posts); props.update(walker.st.x, walker.st.z); }
+      const drawn = async () => { while (sh.busy) { sh.step(20000); await pause(); } };
+      await drawn(); for (const i of [1, 0]) { sh.start(i, walker.st.x, walker.st.z); await drawn(); }
       return { buildings: bin.parts, trees: more.length, props: props ? props.count : null };
     },
     counts: { get treeTris() { return forest.group.userData.tris + (forest2 ? forest2.group.userData.tris : 0); } },

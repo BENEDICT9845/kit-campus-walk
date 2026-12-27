@@ -65,6 +65,7 @@ A check runs on every pull request and tells you if a comma is missing or a poin
 - One draw call per kind of thing. Everything shares the light and shadow code in `engine/shade.js`.
 - A building front is a small block in `site/places/informatikom/city.js` (search for "Mensa extension" for an example). Hand-built parts live in their own file, like `site/places/campus/audimax.js`.
 - Before you send a change, run `python3 tools/check_data.py` and `python3 test/test_ui.py`. The limits in README.md must still pass.
+- Spread work over frames. If something has to be built, sorted or uploaded while the visitor walks, do a small piece per frame, and check it with `python3 tools/smooth.py`.
 - If a change can affect speed, say which phone you tried it on. The small grey line at the bottom left shows frames per second and loading time.
 
 ## Known rough edges

@@ -86,6 +86,7 @@ Everything else is only needed when buildings or paths change. Needs Python 3 an
 ```
 python3 tools/check_data.py     # a second; no installs. Doors, halls and download size
 python3 test/test_ui.py         # a few minutes; needs: pip install playwright && playwright install chromium
+python3 tools/smooth.py        # half a minute; how even the frames are while running and in a route preview
 ```
 
 The browser test checks three screen sizes, search, routes to every building on foot, that no route enters a building, the way out if you end up inside one, the preview walk, the campus edge, and the drawing load. Both run by themselves on every pull request.
@@ -94,6 +95,7 @@ The browser test checks three screen sizes, search, routes to every building on 
 
 - Under 2.4 MB in total; the first view under 1.2 MB
 - At most 100 drawing commands and 250,000 triangles per frame
+- Even frames come first: no single frame may do more than 1.6 times the usual work, and no shader is built while walking (`tools/smooth.py`)
 - 30 frames per second on a low-cost Android phone (not yet measured on a real one)
 
 ## Licence

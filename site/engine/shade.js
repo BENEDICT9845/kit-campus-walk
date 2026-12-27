@@ -14,6 +14,7 @@ export const U = {
   uZen: { value: new T.Color(0.105, 0.43, 0.80) },   // sky colours are display values (the sky skips the tone curve)
   uHor: { value: new T.Color(0.47, 0.76, 0.99) },
   uCam: { value: new T.Vector3() },
+  uVis: { value: new T.Vector2() },                             // where the visitor stands (x, z)
   uTime: { value: 0 },
   uSh0: { value: null }, uSh1: { value: null },
   uShM0: { value: new T.Matrix4() }, uShM1: { value: new T.Matrix4() },
@@ -161,43 +162,60 @@ export function depthMaterial() {
   });
 }
 
-// ---- static shadow maps ------------------------------------------------------------
-// Renders the scene once from the sun into two orthographic depth maps (near detail,
-// far coverage). Meshes with userData.noShadow are skipped; userData.depthMat replaces
-// the default depth material (alpha-tested leaves).
-export function bakeShadows(gl, scene, { near, far }, which) {
-  const dm = depthMaterial();
+// ---- shadow maps -------------------------------------------------------------------
+// Two orthographic depth maps seen from the sun (near detail, far coverage) that follow the visitor.
+// A new map is drawn a slice at a time into a spare target and swapped in when it is complete, so no
+// single frame pays for all of it. Centres are snapped to whole texels, so shadow edges do not shift.
+// Meshes with userData.noShadow are skipped; userData.depthMat replaces the default depth material
+// (alpha-tested leaves), userData.farOnly keeps a mesh out of the near map, userData.keepCull lets a
+// mesh with correct bounds keep its own culling.
+export function createShadows(gl, scene, areas) {
+  const dm = depthMaterial(), LAYER = 5, slot = [[U.uSh0, U.uShM0], [U.uSh1, U.uShM1]]; let spare = null, job = null;
   const make = (size) => {
     const dt = new T.DepthTexture(size, size, T.UnsignedShortType);
     dt.compareFunction = T.LessEqualCompare; dt.minFilter = dt.magFilter = T.LinearFilter;
-    const rt = new T.WebGLRenderTarget(size, size, { depthTexture: dt, depthBuffer: true, minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false });
-    return rt;
+    return new T.WebGLRenderTarget(size, size, { depthTexture: dt, depthBuffer: true, format: T.RedFormat, minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false });
   };
-  const swapped = [];
-  scene.traverse(o => {
-    if (!o.isMesh) return;
-    swapped.push([o, o.material, o.visible, o.frustumCulled]);
-    if (o.userData.noShadow) o.visible = false;
-    else { o.material = o.userData.depthMat || dm; o.frustumCulled = false; }
-  });
-  const out = [];
-  for (const [i, c] of [near, far].entries()) {
-    if (which !== undefined && which !== i) continue;
-    const rt = (i ? U.uSh1 : U.uSh0).rt || make(c.size);
-    const old = (i ? U.uSh1 : U.uSh0).tmp; if (old) { old.dispose(); (i ? U.uSh1 : U.uSh0).tmp = null; }
-    const cam = new T.OrthographicCamera(-c.half, c.half, c.half, -c.half, 10, 10 + c.depth);
-    const ctr = new T.Vector3(c.x, 0, c.z);
-    cam.position.copy(ctr).addScaledVector(U.uSun.value, c.depth * 0.5 + 10);
-    cam.up.set(0, 1, 0); cam.lookAt(ctr); cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
-    const prev = gl.getRenderTarget();
-    gl.setRenderTarget(rt); gl.clear(); gl.render(scene, cam); gl.setRenderTarget(prev);
-    const m = (i ? U.uShM1 : U.uShM0).value;
-    m.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
-    const u = i ? U.uSh1 : U.uSh0; u.value = rt.depthTexture; u.rt = rt; out.push(rt);
+  const count = (m) => { const g = m.geometry, p = g.attributes.position; return (g.index ? g.index.count : p ? p.count : 0) / 3 * (m.isInstancedMesh ? m.count : 1); };
+  const right = new T.Vector3(), up = new T.Vector3(), ctr = new T.Vector3();
+  // which: 0 near, 1 far; x, z: the new centre
+  function start(which, x, z) {
+    const c = areas[which], cam = new T.OrthographicCamera(-c.half, c.half, c.half, -c.half, 10, 10 + c.depth), sun = U.uSun.value, px = 2 * c.half / c.size;
+    c.x = x; c.z = z;
+    right.set(0, 1, 0).cross(sun).normalize(); up.copy(sun).cross(right); ctr.set(x, 0, z);
+    const a = ctr.dot(right), b = ctr.dot(up); ctr.addScaledVector(right, Math.round(a / px) * px - a).addScaledVector(up, Math.round(b / px) * px - b);
+    cam.position.copy(ctr).addScaledVector(sun, c.depth * 0.5 + 10); cam.up.set(0, 1, 0); cam.lookAt(ctr); cam.updateMatrixWorld(true); cam.updateProjectionMatrix(); cam.layers.set(LAYER);
+    const q = []; scene.traverseVisible((o) => { if (o.isMesh && !o.userData.noShadow && !(which === 0 && o.userData.farOnly)) q.push(o); });
+    q.sort((m, n) => (n.userData.tree ? 1 : 0) - (m.userData.tree ? 1 : 0));          // trees first: their detail levels wait until they are in
+    job = { which, cam, q, fresh: true };
   }
-  for (const [o, m, v, f] of swapped) { o.material = m; o.visible = v; o.frustumCulled = f; }
-  dm.dispose();
-  return out;
+  // draws about `budget` triangles of the map in progress
+  function step(budget) {
+    if (!job) return;
+    const part = []; let n = 0; while (job.q.length && (!part.length || n + count(job.q[0]) < budget)) { const m = job.q.shift(); n += count(m); part.push([m, m.material, m.frustumCulled]); m.material = m.userData.depthMat || dm; if (!m.userData.keepCull) m.frustumCulled = false; m.layers.enable(LAYER); }
+    const rt = spare || (spare = make(areas[job.which].size)), prev = gl.getRenderTarget(), auto = gl.autoClear; gl.autoClear = false;
+    gl.setRenderTarget(rt); if (job.fresh) { gl.clear(); job.fresh = false; }
+    gl.render(scene, job.cam); gl.setRenderTarget(prev); gl.autoClear = auto;
+    for (const [m, mat, f] of part) { m.material = mat; m.frustumCulled = f; m.layers.disable(LAYER); }
+    if (job.q.length) return;
+    const [u, M] = slot[job.which]; spare = u.rt || null; if (u.tmp) { u.tmp.dispose(); u.tmp = null; }
+    M.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(job.cam.projectionMatrix).multiply(job.cam.matrixWorldInverse);
+    u.value = rt.depthTexture; u.rt = rt; job = null;
+  }
+  const finish = () => { while (job) step(1e9); };
+  return {
+    areas, start, step, finish, now() { job = null; for (const i of [0, 1]) { start(i, areas[i].x, areas[i].z); finish(); } },
+    get busy() { return !!job; }, get holdTrees() { return !!job && !!job.q.length && !!job.q[0].userData.tree; },
+  };
+}
+
+// Uploads a mesh to the graphics chip and readies its shader before it is first seen, by drawing it into one pixel.
+export function createWarmer(gl, scene, camera) {
+  const rt = new T.WebGLRenderTarget(1, 1), cam = camera.clone(), LAYER = 6; cam.layers.set(LAYER);
+  return (mesh) => {
+    const v = mesh.visible, f = mesh.frustumCulled, prev = gl.getRenderTarget(); mesh.visible = true; mesh.frustumCulled = false; mesh.layers.enable(LAYER);
+    gl.setRenderTarget(rt); gl.render(scene, cam); gl.setRenderTarget(prev); mesh.visible = v; mesh.frustumCulled = f; mesh.layers.disable(LAYER);
+  };
 }
 
 // tiny stand-ins so materials can compile and draw before the bakes have run

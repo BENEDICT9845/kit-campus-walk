@@ -66,7 +66,9 @@ async function boot(saved) {
     if (DEBUG) debugHandle(); else engine.start();
     // the wider campus arrives in the background; walking and routing already work
     $('more').hidden = false;
-    wideReady = world.loadWide(makeLoader(), walker).then((r) => { wideDone = true; $('more').hidden = true; return r; }).catch((e) => { console.error(e); $('more').hidden = true; ui.toast('The wider campus could not be loaded. Routes still work on the map.'); });
+    // meanwhile the resolution is not judged by the loading
+    engine.setAdapt(false);
+    wideReady = world.loadWide(makeLoader(), walker).finally(() => engine.setAdapt(true)).then((r) => { wideDone = true; $('more').hidden = true; return r; }).catch((e) => { console.error(e); $('more').hidden = true; ui.toast('The wider campus could not be loaded. Routes still work on the map.'); });
     if (saved && saved.on) enter();
   } catch (e) { fail(e); }
 }
@@ -82,12 +84,12 @@ function enter() {
 
 let slow = 0;
 function perf() {
-  if (engine.stats.fps && engine.stats.fps < 26 && ++slow === 4) world.life.calm();        // a phone that struggles gets fewer people
+  if (wideDone && engine.stats.fps && engine.stats.fps < 26 && ++slow === 4) world.life.calm();        // a phone that struggles gets fewer people
 
   let bytes = 0;
   try { for (const r of performance.getEntriesByType('resource')) bytes += r.transferSize || r.encodedBodySize || 0; } catch (e) { /* not available */ }
   const s = engine.stats;
-  $('perf').textContent = `${s.fps || '–'} fps · ready in ${ready} s · ${(bytes / 1e6).toFixed(1)} MB`;
+  $('perf').textContent = `${s.fps || '–'} fps${s.worst ? ' · longest wait ' + s.worst + ' ms' : ''} · ready in ${ready} s · ${(bytes / 1e6).toFixed(1)} MB`;
 }
 
 // Debug handle, only with #debug: the loop is stopped; set a view, render single frames.
@@ -113,6 +115,8 @@ function debugHandle() {
     },
     // advance time by dt seconds (animation), render one frame, return counters
     frame(dt = 0) { clock += dt; U.uTime.value += dt; world.update(dt, clock, walker.st); ui.tick(Math.max(dt, 0.3)); labels.update(1, walker.st, place.info.eye); engine.render(); return { calls: engine.stats.calls, triangles: engine.stats.triangles, label: labels.current() }; },
+    // one whole frame as the running app does it
+    tick(dt) { engine.tick(dt); },
     step(dt) { avatar.s.close = atDoor(); walker.step(dt); },
     state() { const s = walker.st; return { x: +s.x.toFixed(2), z: +s.z.toFixed(2), bearing: +(s.bearing * 180 / Math.PI).toFixed(1), pitch: +(s.pitch * 180 / Math.PI).toFixed(1), fov: camera.fov }; },
     info() { return { mem: gl.info.memory, programs: gl.info.programs.length, dpr: engine.stats.dpr }; },
