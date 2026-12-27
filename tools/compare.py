@@ -1,7 +1,7 @@
 # Side-by-side comparison with the reference photos at the calibrated cameras.
 #   python3 tools/compare.py A:0,45,90 C:0,45 [--sheet] [--tag r1]
 import asyncio,json,sys,os
-sys.path.insert(0,'/home/claude/kom/tools')
+sys.path.insert(0,os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'tools'))
 from kit import *
 from playwright.async_api import async_playwright
 from PIL import Image

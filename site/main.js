@@ -44,7 +44,7 @@ async function boot(saved) {
     stepIdx = STEPS.length; showProgress();
     const start = { ...place.info.start, ...(saved && saved.x !== undefined ? saved : {}) };
     walker = createWalker({ canvas: $('c'), camera, stickEl: $('stick'), start, region: world.nav.region, colliders: world.colliders, eye: place.info.eye,
-      onStep: (run) => audio.step(run), onArrive: () => ui.onArrive(), onManual: () => ui.onManual(), onBlocked: () => ui.onBlocked() });
+      onStep: (run) => audio.step(run), onArrive: () => ui.onArrive(), onManual: () => ui.onManual(), onBlocked: (what) => ui.onBlocked(what) });
     addEventListener('resize', () => walker.setFov(camera.fov));
     ui = createUI({ nav: world.nav, guide: world.guide, signs: world.signs, walker, audio, opts: { far: (x, z) => !wideDone && (Math.hypot(x - 135, z - 85) > 270 || x < -75 || z < -75) } });
     labels = createLabels($('where'), world.labels);
@@ -71,7 +71,10 @@ function enter() {
   if (!ui.fromHash()) ui.toast(coarse ? 'Tap "Where to?" to pick a building. Drag to look, left thumb walks.' : 'Click "Where to?" to pick a building. Drag to look, W A S D to walk.', 8000);
 }
 
+let slow = 0;
 function perf() {
+  if (engine.stats.fps && engine.stats.fps < 26 && ++slow === 4) world.life.calm();        // a phone that struggles gets fewer people
+
   let bytes = 0;
   try { for (const r of performance.getEntriesByType('resource')) bytes += r.transferSize || r.encodedBodySize || 0; } catch (e) { /* not available */ }
   const s = engine.stats;

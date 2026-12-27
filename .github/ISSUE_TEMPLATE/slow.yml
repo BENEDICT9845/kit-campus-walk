@@ -1,0 +1,15 @@
+name: Slow or broken on my device
+description: Low frame rate, long loading, or the 3D view does not open
+labels: [performance]
+body:
+  - type: input
+    id: device
+    attributes: { label: Device and browser, placeholder: "Pixel 7a, Chrome" }
+    validations: { required: true }
+  - type: input
+    id: line
+    attributes: { label: The small grey line at the bottom left, placeholder: "41 fps · ready in 3.2 s · 2.1 MB" }
+  - type: textarea
+    id: what
+    attributes: { label: What happens, and where on campus? }
+    validations: { required: true }

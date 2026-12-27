@@ -1,7 +1,7 @@
 # Prepares everything west of the Adenauerring for the InformatiKOM -> Audimax route from open data:
 #   route/osm_all.json (OpenStreetMap, ODbL), aerial.jpg (LGL-BW, dl-de/by-2-0), work/lod_wide.json (Stadt Karlsruhe, CC BY 4.0)
 # Output: route/west.json (ground layers, trees, props, walking graph, destinations, map outlines).
-# Local metres: x east, z south. Run from /home/claude/kom:  python3 route/prep.py
+# Local metres: x east, z south. Run from the project folder:  python3 route/prep.py
 import json,math,heapq
 import numpy as np
 from collections import defaultdict

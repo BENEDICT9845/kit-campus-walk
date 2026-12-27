@@ -1,0 +1,15 @@
+name: Something on the map is wrong
+description: A missing or wrong building, path, name, or a place where you cannot walk on
+labels: [map]
+body:
+  - type: input
+    id: place
+    attributes: { label: Where?, description: Nearest building number, placeholder: "50.34" }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: What did the app show, and what is there in reality? }
+    validations: { required: true }
+  - type: textarea
+    id: photo
+    attributes: { label: Photo or screenshot, description: "Your own photos only, please without faces or number plates." }

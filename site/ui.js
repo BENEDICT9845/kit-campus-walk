@@ -1,5 +1,6 @@
 // Way-finding interface: search for a building, choose where you are, follow the route
 // (directions, distance, small map), open the big map, play the walk as a preview.
+import { DOOR } from './engine/doors.js';
 const $ = (id) => document.getElementById(id);
 const POPULAR = ['30.95', '01.13', '30.50', '30.21', '10.21', '50.34', '50.35', '11.40', '20.40', '10.50', '30.41', '10.91', '10.11', 'KOM'];
 const ARROW = {
@@ -14,7 +15,7 @@ const fmtT = (m) => Math.max(1, Math.round(m / 80)) + ' min';          // 4.8 km
 export function createUI({ nav, guide, signs, walker, audio, opts = {} }) {
   const D = nav.data.dest, st = walker.st, byId = new Map(D.map((d) => [d.id, d]));
   let route = null, dest = null, steps = [], hint = 0, offT = 0, arrived = false, acc = 0, mode = 'to', dists = null, fromName = '', mapT = 0;
-  const tipEl = $('tip'); let tipTimer = 0, stood = null, hereT = 9, exitT = 0, lastExit = null; const EX = nav.data.exits || [];
+  const tipEl = $('tip'); let tipTimer = 0, stood = null, hereT = 9, outT = 0;
   // "From": the chosen spot while the visitor is still there, otherwise the nearest building
   function here() {
     if (stood && Math.hypot(st.x - stood[0], st.z - stood[1]) < 20) return fromName;
@@ -23,17 +24,39 @@ export function createUI({ nav, guide, signs, walker, audio, opts = {} }) {
   }
   const toast = (t, ms = 5000) => { tipEl.textContent = t; tipEl.classList.add('on'); clearTimeout(tipTimer); tipTimer = setTimeout(() => tipEl.classList.remove('on'), ms); };
 
+  // the numbered building within r metres, and where the route goes on as seen by the visitor
+  const building = (r) => { let best = null; for (const d of D) { if (Math.abs(d.x - st.x) > d.w + r || Math.abs(d.z - st.z) > d.w + r) continue; const q = nav.polyDist(d.p, st.x, st.z); if (q < r && (!best || q < best.q)) best = { q, d }; } return best && best.d; };
+  function turnTo() {
+    if (!route || arrived) return '';
+    const loc = nav.locate(route, st.x, st.z, hint), p = nav.pointAt(route, Math.min(route.len, loc.s + 9)); let a = Math.atan2(p[0] - st.x, -(p[1] - st.z)) - st.bearing;
+    a = Math.atan2(Math.sin(a), Math.cos(a)) * 180 / Math.PI; return Math.abs(a) < 35 ? 'ahead' : Math.abs(a) > 140 ? 'behind you' : a > 0 ? 'to your right' : 'to your left';
+  }
+
+  // the first metres of the way round a building towards where the visitor wanted to go, or from the edge of the map back to a path
+  function openWay(edge) {
+    const sb = Math.sin(st.bearing), cb = -Math.cos(st.bearing);
+    for (const q of edge ? [-30, -50, -15] : [60, 40, 90, 25]) {
+      const x = st.x + sb * q, z = st.z + cb * q; if (!nav.region.ok(x, z)) continue;
+      const e = nav.nearestEdge(x, z, 2); if (!e) continue; const r = nav.route({ x: st.x, z: st.z }, e.t < 0.5 ? e.a : e.b);
+      if (!r || r.len < 8 || r.len > 60 + Math.abs(q) * 5) continue;
+      const pts = [r.pts[0]], cum = [0]; for (let i = 1; i < r.pts.length && cum[cum.length - 1] < 40; i++) { const a = r.pts[i - 1], b = r.pts[i], l = r.cum[i] - r.cum[i - 1], k = Math.min(1, (40 - cum[cum.length - 1]) / l); pts.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); cum.push(cum[cum.length - 1] + l * k); }
+      return { pts, cum, len: cum[cum.length - 1] };
+    }
+    return null;
+  }
+
   // ---------------------------------------------------------------- route
   function reroute(quiet) {
     if (!dest) return;
     const r = nav.route({ x: st.x, z: st.z }, dest.node);
     if (!r) { if (!quiet) toast('No walking route found from here.'); return; }
-    route = r; steps = nav.directions(r, dest); guide.set(r, dest.e); if (signs) signs.select(dest.id); hint = 0; offT = 0; arrived = r.len < 4; hud(true);
+    route = r; steps = nav.directions(r, dest); guide.set(r, dest.e, dest.door); if (signs) signs.select(dest.id); hint = 0; offT = 0; arrived = r.len < 4; hud(true);
   }
   function setDest(d, quiet) {
     dest = d; walker.stop(); reroute(quiet);
     $('q').hidden = !!route; $('turn').hidden = !route; $('eta').hidden = !route; $('bPrev').textContent = 'Preview'; $('hud').classList.toggle('routing', !!route);
-    if (route && !quiet && !d.sure) toast('The door of this building is not in the map data yet. The route ends at its nearest side.', 6500);
+    if (route && !quiet && d.door === 'likely') toast('The entrance of ' + nav.short(d) + ' is our best guess. ' + (d.note || 'A mapped path ends there.'), 6500);
+    if (route && !quiet && d.door === 'near') toast(d.sure ? 'The door of ' + nav.short(d) + ' is on a side that this 3D model closes off, such as a yard. The route takes you right next to the building.' : 'We do not know the door of ' + nav.short(d) + ' yet. The route takes you right next to the building.', 6500);
   }
   function clearRoute() { dest = route = null; steps = []; walker.stop(); guide.clear(); if (signs) signs.select(null); $('q').hidden = false; $('turn').hidden = true; $('eta').hidden = true; $('hud').classList.remove('routing'); }
   function hud(force) {
@@ -95,7 +118,7 @@ export function createUI({ nav, guide, signs, walker, audio, opts = {} }) {
     if (!items.length) { const li = document.createElement('li'); li.className = 'hint'; li.textContent = 'Nothing found. Try the building number, such as 30.95, or part of the name.'; res.append(li); return; }
     for (const d of items) {
       const w = dists ? dists[d.node] : NaN;
-      res.append(row({ no: d.id === 'KOM' ? '' : d.id, n: d.n, s: d.s.replace(/^Building [0-9.a-z]+( · )?/, '') || (d.lk ? 'Likely entrance: a path ends here' : d.sure ? 'Entrance known' : 'Entrance not confirmed'), ds: mode === 'to' && isFinite(w) ? fmtD(w) + '\n' + fmtT(w) : '' }, () => pick(d)));
+      res.append(row({ no: d.id === 'KOM' ? '' : d.id, n: d.n, s: [d.s.replace(/^Building [0-9.a-z]+( · )?/, ''), d.door === 'confirmed' ? '' : DOOR[d.door]].filter(Boolean).join(' · ') || DOOR.confirmed, ds: mode === 'to' && isFinite(w) ? fmtD(w) + '\n' + fmtT(w) : '' }, () => pick(d)));
     }
   }
   function row(o, fn) {
@@ -107,8 +130,8 @@ export function createUI({ nav, guide, signs, walker, audio, opts = {} }) {
     b.onclick = fn; li.append(b); return li;
   }
   function standAt(x, z, name, face) {
-    const e = nav.nearestEdge(x, z, 2, true) || nav.nearestEdge(x, z, 4); if (!e) return false;
-    const px = e.d > 6 ? e.px : x, pz = e.d > 6 ? e.pz : z;
+    const e = nav.nearestEdge(x, z, 2, true) || nav.nearestEdge(x, z, 4); if (!e || e.d > 90) return false;
+    const free = nav.ground.ok(x, z), px = free ? x : e.px, pz = free ? z : e.pz;      // on open ground stay put, otherwise go to the nearest path
     walker.teleport(px, pz, face); fromName = name; stood = [px, pz]; hereT = 9; if (opts.far && opts.far(px, pz)) toast('This part of the campus is still loading. Buildings appear in a moment.', 5000);
     if (dest) { reroute(true); if (route && route.pts[1]) { const p = route.pts[Math.min(route.pts.length - 1, 2)]; st.bearing = Math.atan2(p[0] - st.x, -(p[1] - st.z)); walker.place(); } }
     return true;
@@ -143,6 +166,9 @@ export function createUI({ nav, guide, signs, walker, audio, opts = {} }) {
     const c = Math.cos(rot), s = Math.sin(rot), ox = w / 2, oy = big ? h / 2 : h * 0.6;
     const T = (x, z) => [ox + ((x - cx) * c + (z - cz) * s) * scale, oy + (-(x - cx) * s + (z - cz) * c) * scale];
     const R = Math.hypot(w, h) / 2 / scale + 30;
+    // the walkable campus, a little lighter than what lies outside
+    const O = nav.outline; g.beginPath(); for (let i = 0; i < O.length; i += 2) { const q = T(O[i], O[i + 1]); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); } g.closePath();
+    g.fillStyle = 'rgba(127,170,150,.10)'; g.fill(); g.strokeStyle = 'rgba(243,245,244,.35)'; g.lineWidth = 1.5; g.setLineDash([5, 5]); g.stroke(); g.setLineDash([]);
     // buildings
     for (const d of D) {
       if (Math.abs(d.x - cx) > R + d.w || Math.abs(d.z - cz) > R + d.w) continue;
@@ -221,10 +247,9 @@ export function createUI({ nav, guide, signs, walker, audio, opts = {} }) {
 
   // ---------------------------------------------------------------- frame tick
   function tick(dt) {
-    acc += dt; mapT += dt; hereT += dt; exitT += dt;
-    if (exitT > 0.5) {                                                     // near the end of the mapped paths: say so, once per place
-      exitT = 0; for (const e of EX) if (Math.abs(e[0] - st.x) < 7 && Math.abs(e[1] - st.z) < 7 && e !== lastExit) { lastExit = e; toast('This is the edge of the campus area. The way-finder covers campus paths only.', 4500); break; }
-    }
+    acc += dt; mapT += dt; hereT += dt; outT += dt; guide.tick(dt);
+    // a way out, whatever happened: nobody stays inside a building
+    if (outT > 0.6) { outT = 0; if (!st.auto && !nav.ground.ok(st.x, st.z)) { const q = nav.ground.nearest(st.x, st.z, 200); if (q) { walker.teleport(q[0], q[1]); toast('That spot is inside a building. You are back outside.', 3500); if (dest) reroute(true); } } }
     if (hereT > 1) { hereT = 0; const t = here(); if ($('qFromT').textContent !== t) $('qFromT').textContent = t; }
     if (acc > 0.25) { acc = 0; hud(); }
     if (mapT > 0.1 && mapv.hidden && sheet.hidden) { mapT = 0; draw(mini, st.x, st.z, mini.clientWidth / 150, st.bearing, false); }
@@ -240,7 +265,16 @@ export function createUI({ nav, guide, signs, walker, audio, opts = {} }) {
   return {
     tick, toast, setDest, clearRoute, openSheet, openMap, fromHash, standAt,
     onManual() { $('bPrev').textContent = 'Preview'; },
-    onBlocked() { toast("You can't walk further here. Only the mapped campus paths are walkable.", 4000); }, onArrive() { if (dest) { const t = dest.e || [dest.x, dest.z]; st.bearing = Math.atan2(t[0] - st.x, -(t[1] - st.z)); st.pitch = 0.1; walker.place(); } hud(true); },
+    // why the visitor cannot walk on, and the open way: drawn on the ground, not only said
+    onBlocked(what) {
+      if (route && !arrived) reroute(true);                                  // the green line now starts at the visitor's feet
+      const way = turnTo(), open = !way && openWay(what === 'edge'); if (open) guide.hint(open);
+      const go = way ? 'Follow the green line' + (way === 'ahead' ? '.' : ' ' + way + '.') : open ? 'The arrows show the open way.' : '';
+      if (what === 'edge') { toast('The campus map ends here. ' + (go || 'Turn around to keep exploring.'), 4500); return; }
+      const d = building(4), name = d ? nav.short(d) : 'This building';
+      toast(name[0].toUpperCase() + name.slice(1) + ' is in the way. ' + (go || 'Walk around it.'), 4500);
+    },
+    onArrive() { if (dest) { const t = dest.e || [dest.x, dest.z]; st.bearing = Math.atan2(t[0] - st.x, -(t[1] - st.z)); st.pitch = 0.1; walker.place(); } hud(true); },
     get route() { return route; }, get dest() { return dest; }, byId,
   };
 }

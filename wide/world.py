@@ -1,6 +1,6 @@
 # The rest of Campus Süd in plain quality: buildings (city model), trees (crowns read from the aerial photo),
 # a ground-type mask and the wide aerial photo.  Output: site/places/campus/{campus.bin,wide.webp,mask.webp}
-# Run from /home/claude/kom:  python3 wide/world.py
+# Run from the project folder:  python3 wide/world.py
 import json,math,struct,os,re,zlib
 import numpy as np, mapbox_earcut as ec
 from pyproj import Transformer

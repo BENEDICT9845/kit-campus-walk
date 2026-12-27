@@ -1,5 +1,5 @@
 # Whole-campus walking network and destinations from OpenStreetMap (ODbL), with heights from the city model.
-# Output: site/places/campus/nav.json.  Run from /home/claude/kom:  python3 wide/nav.py
+# Output: site/places/campus/nav.json.  Run from the project folder:  python3 wide/nav.py
 import json,math,re,heapq,base64,os
 import numpy as np
 from collections import defaultdict
@@ -70,7 +70,7 @@ def link(a,b,c=0):
     if a!=b:N[a][b]=c;N[b][a]=c
 dest=[]
 START=(137.0,100.0)
-DOORS=json.load(open('data/doors.json'))['doors']
+DOORS=json.load(open('site/data/doors.json'))['doors']
 # InformatiKOM forecourt links (open paving, as in the 3D model)
 link(START,nearest_walk(START));link((144.4,80.0),START);link(START,(132.4,104.9));link((132.4,104.9),nearest_walk((132.4,104.9)))
 def add_dest(id_,name,sub,q,p,forced=None,face=None):
@@ -116,7 +116,7 @@ for e in el:
         for i in BT.query(c):
             if blds[i][1].contains(c) and REF.fullmatch(blds[i][0].get('ref','')):halls[blds[i][0]['ref']].add(nm)
 # names from KIT's public site plan (lecture hall index)
-PLAN=json.load(open('data/halls.json'))['halls']
+PLAN=json.load(open('site/data/halls.json'))['halls']
 for k,v in PLAN.items():halls[k].update(v)
 seen=set()
 for t,p in sorted(blds,key=lambda b:b[0].get('ref','zz')):

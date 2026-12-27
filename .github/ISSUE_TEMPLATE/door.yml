@@ -1,0 +1,26 @@
+name: I know a door
+description: Tell us where the entrance of a building is. No code needed.
+title: "Door of building "
+labels: [door]
+body:
+  - type: input
+    id: building
+    attributes: { label: Building number, placeholder: "30.21" }
+    validations: { required: true }
+  - type: input
+    id: position
+    attributes:
+      label: Position in front of the door
+      description: On openstreetmap.org, right-click the spot and choose "Show address" to get the two numbers. A description works too.
+      placeholder: "49.01234, 8.41123"
+    validations: { required: true }
+  - type: textarea
+    id: note
+    attributes: { label: How do you recognise it?, placeholder: "Glass doors on the east side, next to the bike stands" }
+  - type: checkboxes
+    id: source
+    attributes:
+      label: Source
+      options:
+        - label: I know this from being there or from an open source, not from Google Maps or Street View
+          required: true

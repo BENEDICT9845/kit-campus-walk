@@ -1,0 +1,124 @@
+{
+ "_about": "Where the doors are. Key: building number. lat/lon: the point where you stand in front of the door, about 3 m outside. kind: confirmed (someone was there or it is mapped), likely (good reason, see note) or near (door unknown, the route ends at a good spot next to the building). note: one plain sentence, shown in the app for likely doors. by: name or handle. These entries win over the map data. No rebuild needed: edit, reload, done.",
+ "doors": {
+  "01.52": {
+   "lat": 49.0128521,
+   "lon": 8.4083027,
+   "kind": "likely",
+   "note": "A path leads to a small porch on the south end.",
+   "by": "read from the 2026 aerial photo and the map, not checked on site"
+  },
+  "01.99": {
+   "lat": 49.0095174,
+   "lon": 8.40758,
+   "kind": "likely",
+   "note": "It stands in a closed row of houses, so the way in is from Kaiserstraße.",
+   "by": "read from the 2026 aerial photo and the map, not checked on site"
+  },
+  "02.15": {
+   "lat": 49.0134156,
+   "lon": 8.412109,
+   "kind": "likely",
+   "note": "The aerial photo shows a gravel drive leading into the inner corner of the building.",
+   "by": "read from the 2026 aerial photo and the map, not checked on site"
+  },
+  "10.62": {
+   "lat": 49.0104955,
+   "lon": 8.4174015,
+   "kind": "likely",
+   "note": "The aerial photo shows a small porch on the south side.",
+   "by": "read from the 2026 aerial photo and the map, not checked on site"
+  },
+  "11.29": {
+   "lat": 49.0105125,
+   "lon": 8.4143721,
+   "kind": "likely",
+   "note": "The aerial photo shows a small canopy on the south side.",
+   "by": "read from the 2026 aerial photo and the map, not checked on site"
+  },
+  "20.11": {
+   "lat": 49.0128076,
+   "lon": 8.4064461,
+   "kind": "likely",
+   "note": "A covered walkway meets the building here.",
+   "by": "read from the 2026 aerial photo and the map, not checked on site"
+  },
+  "20.12": {
+   "lat": 49.0127461,
+   "lon": 8.4065671,
+   "kind": "likely",
+   "note": "A covered walkway meets the building here.",
+   "by": "read from the 2026 aerial photo and the map, not checked on site"
+  },
+  "20.13": {
+   "lat": 49.0122612,
+   "lon": 8.4072634,
+   "kind": "likely",
+   "note": "A covered walkway meets the building here.",
+   "by": "read from the 2026 aerial photo and the map, not checked on site"
+  },
+  "30.12": {
+   "lat": 49.0131107,
+   "lon": 8.4091011,
+   "kind": "likely",
+   "note": "A mapped path ends at this corner.",
+   "by": "read from the 2026 aerial photo and the map, not checked on site"
+  },
+  "30.23": {
+   "lat": 49.0128027,
+   "lon": 8.410981,
+   "kind": "likely",
+   "note": "The aerial photo shows a covered link on the south side.",
+   "by": "read from the 2026 aerial photo and the map, not checked on site"
+  },
+  "30.32": {
+   "lat": 49.0123873,
+   "lon": 8.4128089,
+   "kind": "likely",
+   "note": "A mapped path ends at this side.",
+   "by": "read from the 2026 aerial photo and the map, not checked on site"
+  },
+  "30.95": {
+   "lat": 49.0125039,
+   "lon": 8.415754,
+   "note": "Audimax: sliding doors on the south side, facing the Forum. Position from OpenStreetMap entrance nodes.",
+   "by": "initial data",
+   "kind": "confirmed"
+  },
+  "40.13": {
+   "lat": 49.0147922,
+   "lon": 8.4148349,
+   "kind": "likely",
+   "note": "A mapped path ends here, in the yard between the wings.",
+   "by": "read from the 2026 aerial photo and the map, not checked on site"
+  },
+  "40.19": {
+   "lat": 49.0145815,
+   "lon": 8.4146281,
+   "kind": "likely",
+   "note": "A mapped path ends at this side.",
+   "by": "read from the 2026 aerial photo and the map, not checked on site"
+  },
+  "50.28": {
+   "lat": 49.0104679,
+   "lon": 8.419058,
+   "kind": "likely",
+   "note": "A mapped path leads from the forecourt to this side.",
+   "by": "read from the 2026 aerial photo and the map, not checked on site"
+  },
+  "50.32": {
+   "lat": 49.0136587,
+   "lon": 8.4213989,
+   "kind": "likely",
+   "note": "The aerial photo shows a small porch on the south side.",
+   "by": "read from the 2026 aerial photo and the map, not checked on site"
+  },
+  "KOM": {
+   "lat": 49.0111804,
+   "lon": 8.418363,
+   "note": "InformatiKOM 1: main entrance under the corner, towards Adenauerring. Position from 2024 street photos.",
+   "by": "initial data",
+   "kind": "confirmed"
+  }
+ }
+}

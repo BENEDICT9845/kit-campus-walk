@@ -18,8 +18,14 @@ export function makeLoader(onProgress) {
     get, bytes: () => loaded,
     json: async (url, size) => JSON.parse(await (await get(url, size)).text()),
     // binary bundle: uint32 header length, JSON header { arrays: { name: [dtype, offset, count] } }, then the raw arrays
-    bin: async (url, size) => {
-      const buf = await (await get(url, size)).arrayBuffer(), n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
+    // `packed`: [url, size] of a gzip copy, a third of the size; most hosts do not compress binary files themselves
+    bin: async (url, size, packed) => {
+      let blob = null;
+      if (packed && self.DecompressionStream) {
+        blob = await get(...packed); const h = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+        if (h[0] === 0x1f && h[1] === 0x8b) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();       // else the host already unpacked it
+      }
+      const buf = await (blob || await get(url, size)).arrayBuffer(), n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
       const T_ = { '<i2': Int16Array, '<u2': Uint16Array, '|i1': Int8Array, '|u1': Uint8Array, '<u4': Uint32Array, '<f4': Float32Array };
       for (const k in h.arrays) { const [t, o, c] = h.arrays[k]; h[k] = new T_[t](buf, 4 + n + o, c); }
       return h;

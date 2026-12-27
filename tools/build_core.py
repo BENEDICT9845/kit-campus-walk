@@ -1,6 +1,6 @@
 # Builds site/places/informatikom/data.json and far.webp from the open sources:
 #   work/lod_near.json (Stadt Karlsruhe LoD2, CC BY 4.0), osm.json (ODbL), aerial.jpg (LGL-BW, dl-de/by-2-0)
-# Local metres: x east, z south, y up. Run from /home/claude/kom:  python3 tools/build_data.py
+# Local metres: x east, z south, y up. Run from the project folder:  python3 tools/build_data.py
 import json,math,base64,sys
 import numpy as np, mapbox_earcut as ec
 from shapely.geometry import Polygon,Point,LineString,box,MultiPolygon

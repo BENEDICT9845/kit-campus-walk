@@ -2,7 +2,7 @@
 #   python3 tools/junction.py NAME:x,z ...   (nearest photo to each point is used)   Output: compare/jn_NAME.jpg
 import asyncio,json,sys,os,math,urllib.request
 import numpy as np
-sys.path.insert(0,'/home/claude/kom/tools')
+sys.path.insert(0,os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'tools'))
 from kit import *
 from playwright.async_api import async_playwright
 from PIL import Image

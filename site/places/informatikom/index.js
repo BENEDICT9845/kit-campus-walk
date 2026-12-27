@@ -6,6 +6,7 @@ import { noiseTexture, leafAtlas, grassTexture } from '../../engine/tex.js';
 import { treeMaterials, buildForestDynamic } from '../../engine/trees.js';
 import { b64 } from '../../engine/load.js';
 import { createNav } from '../../engine/nav.js';
+import { applyData } from '../../engine/doors.js';
 import { createGuide, edgeMarks } from '../../engine/guide.js';
 import { createSigns } from '../../engine/signs.js';
 import { buildAudimax } from '../campus/audimax.js';
@@ -19,12 +20,11 @@ import { grassCards } from './plants.js';
 
 export const info = {
   title: 'KIT Campus Süd',
-  files: { data: ['places/informatikom/data.json', 249123], far: ['places/informatikom/far.webp', 410042], nav: ['places/campus/nav.json', 77530],
-    bin: ['places/campus/campus.bin', 1526958], wide: ['places/campus/wide.webp', 312412], mask: ['places/campus/mask.webp', 110220] },
+  files: { data: ['places/informatikom/data.json', 249123], far: ['places/informatikom/far.webp', 410042], nav: ['places/campus/nav.json', 77530], area: ['places/campus/area.json', 60959],
+    bin: ['places/campus/campus.bin', 1526958, ['places/campus/campus.binz', 570157]], wide: ['places/campus/wide.webp', 312412], mask: ['places/campus/mask.webp', 110220] },
   // start: where the reference photo "A" was taken, looking at the entrance
   start: { x: 137, z: 100, bearing: 22 * Math.PI / 180, pitch: 0.09 },
   eye: 1.65,
-  area: { x: 139.5, z: 91.5, r: 31 },
 };
 const NEAR = { half: 50, depth: 280, size: 2048 }, FAR = { half: 230, depth: 760, size: 2048 };
 
@@ -34,7 +34,7 @@ export function wallSegments(c) {
   const P = arr(c.p, Int16Array), S = arr(c.s, Uint8Array), I = arr(c.i, c.wide ? Uint32Array : Uint16Array), k = c.ps || 0.02, out = [];
   for (let t = 0; t < I.length; t += 3) {
     if (S[I[t] * 2] > 31) continue;
-    for (let e = 0; e < 3; e++) { const a = I[t + e], b = I[t + (e + 1) % 3]; if (P[a * 3 + 1] * k < 0.6 && P[b * 3 + 1] * k < 0.6) { const ax = P[a * 3] * k, az = P[a * 3 + 2] * k, bx = P[b * 3] * k, bz = P[b * 3 + 2] * k; if (Math.hypot(ax - bx, az - bz) > 0.3) out.push([ax, az, bx, bz]); } }
+    for (let e = 0; e < 3; e++) { const a = I[t + e], b = I[t + (e + 1) % 3]; if (P[a * 3 + 1] * k < 0.6 && P[b * 3 + 1] * k < 0.6) { const ax = P[a * 3] * k, az = P[a * 3 + 2] * k, bx = P[b * 3] * k, bz = P[b * 3 + 2] * k; if (Math.hypot(ax - bx, az - bz) > 0.05) out.push([ax, az, bx, bz]); } }
   }
   return out;
 }
@@ -51,7 +51,8 @@ export async function build(ctx, step) {
   setLight();
   const aniso = Math.min(4, gl.capabilities.getMaxAnisotropy());
   U.uNoise.value = noiseTexture(aniso);
-  const [data, far, navData] = await Promise.all([loader.json(...info.files.data), loader.texture(...info.files.far, { aniso }), loader.json(...info.files.nav)]);
+  const [data, far, navRaw, area, doors, halls] = await Promise.all([loader.json(...info.files.data), loader.texture(...info.files.far, { aniso }), loader.json(...info.files.nav), loader.json(...info.files.area), loader.json('data/doors.json'), loader.json('data/halls.json')]);
+  const navData = applyData(navRaw, area, doors.doors, halls.halls); for (const t of navData.problems) console.warn(t);
   await step('ground');
   scene.add(skyMesh());
   const holes = [[136.55, 78.6], [136.4, 95.9], [146.35, 112.15], [155.9, 114.0], [162.0, 107.0], [138.2, 60.5]];
@@ -90,9 +91,9 @@ export async function build(ctx, step) {
   const posts = [...kom.posts, ...fur.colliders];
   // walls: building glass and stone wall by hand, and every footprint of the city model. Roads can be crossed anywhere.
   const walls = [...kom.walls, [133.7, 129.1, 145.0, 131.8], ...wallSegments(data.city)];
-  const nav = createNav(navData, [[info.area.x, info.area.z, info.area.r]]);
+  const nav = createNav(navData, area); life.roam(nav);
   const guide = createGuide(U); scene.add(guide.group);
-  if (navData.exits && navData.exits.length) scene.add(edgeMarks(navData.exits, U));
+  scene.add(edgeMarks(area.outline.map(v => v / 10), area.exits.map(e => [e[0] / 10, e[1] / 10, e[2], e[3]]), U));
   const labels = navData.dest.map(d => ({ n: d.n, r: /^Building /.test(d.n) ? '' : (d.id === 'KOM' ? 'Adenauerring 12' : 'Building ' + d.id), x: d.x, z: d.z, h: d.id === 'KOM' ? 27 : d.h, w: d.w, p: d.p }));
   // a sign with number and name at every building: at the mapped door, otherwise where the route to the building ends
   const signs = createSigns(navData.dest.map(d => {
@@ -107,10 +108,10 @@ export async function build(ctx, step) {
   const detail = [kom.group, fur.group];
   let forest2 = null, props = null;
   return {
-    colliders: { walls, posts }, labels, nav, guide, signs,
+    colliders: { walls, posts }, labels, nav, guide, signs, life,
     // st: the visitor. Keeps tree detail, shadows and hand-built detail centred on where the visitor is.
     update(dt, time, st) {
-      life.update(dt, time);
+      life.update(dt, time, st);
       if (!st) return;
       if (forest.update(st.x, st.z)) {
         if (forest2) forest2.update(st.x, st.z, true);

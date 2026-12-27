@@ -1,7 +1,7 @@
 // First-person walking: drag to look (with a little momentum), left-thumb stick or WASD to
 // walk, tap/click the ground to stroll there, or follow a route on its own (preview).
-// Movement stays inside a walkable region and slides along colliders (wall segments in a
-// spatial grid, round posts).
+// Movement slides along colliders (wall segments in a spatial grid, round posts) and along the
+// outline of the walkable region. Being stopped for a moment is reported, so the app can say why.
 import * as T from 'three';
 
 // Wall segments [ax, az, bx, bz] in a hash grid, so thousands of them cost nothing per step.
@@ -13,14 +13,15 @@ export function segmentGrid(segs, cell = 8) {
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = key(i, j); let a = map.get(k); if (!a) map.set(k, a = []); a.push(n); }
   });
   const none = [];
-  return { segs, at: (x, z) => map.get(key(Math.floor(x / cell), Math.floor(z / cell))) || none };
+  const at = (x, z) => map.get(key(Math.floor(x / cell), Math.floor(z / cell))) || none;
+  return { segs, at };
 }
 
 export function createWalker({ canvas, camera, stickEl, start, region, colliders, eye = 1.65, onStep, onArrive, onManual, onBlocked }) {
   // bearing: compass radians (0 north = -z, east = +x); pitch: radians up
   const st = { x: start.x, z: start.z, bearing: start.bearing, pitch: start.pitch || 0, vb: 0, vp: 0, vx: 0, vz: 0, go: null, on: false, bob: 0, moved: 0, run: false, auto: null, speed: 0, lookAge: 9 };
   const key = Object.create(null);
-  let joy = null, look = null, grid = segmentGrid(colliders.walls || []), runK = 0, foot = 0, fov0 = camera.fov, blockT = 0;
+  let joy = null, look = null, grid = segmentGrid(colliders.walls || []), runK = 0, foot = 0, fov0 = camera.fov, edgeT = 0, wallT = 0, quiet = 0;
   const ray = new T.Raycaster(), ground = new T.Plane(new T.Vector3(0, 1, 0), 0), hit = new T.Vector3(), ndc = new T.Vector2();
   const PMIN = -1.05, PMAX = 1.45;
   const manual = () => { if (st.auto) { st.auto = null; onManual && onManual(); } };
@@ -86,7 +87,7 @@ export function createWalker({ canvas, camera, stickEl, start, region, colliders
   }
 
   function step(dt) {
-    st.lookAge += dt;
+    st.lookAge += dt; quiet -= dt;
     // look momentum
     if (!look) {
       st.bearing += st.vb * dt; st.pitch = Math.max(PMIN, Math.min(PMAX, st.pitch + st.vp * dt));
@@ -129,12 +130,15 @@ export function createWalker({ canvas, camera, stickEl, start, region, colliders
       let nx = st.x + st.vx * dt, nz = st.z + st.vz * dt;
       if (!free) {
         [nx, nz] = resolve(nx, nz);
-        if (!region.ok(nx, nz)) {                                     // slide along the edge of the walkable area
-          if (region.ok(nx, st.z)) nz = st.z; else if (region.ok(st.x, nz)) nx = st.x; else { nx = st.x; nz = st.z; }
-          blockT += dt; if (blockT > 0.5) { blockT = -6; onBlocked && onBlocked(); }       // tell the visitor once, then stay quiet for a while
-        } else if (blockT > 0) blockT = 0; else if (blockT < 0) blockT = Math.min(0, blockT + dt);
+        const wall = Math.hypot(nx - st.x, nz - st.z) < v * dt * 0.3;    // pushing against something that does not give way
+        const c = region.clamp(nx, nz); if (c[2]) [nx, nz] = region.clamp(c[0], c[1]);
+        if (c[2] && !region.ok(nx, nz)) { nx = st.x; nz = st.z; }
+        const held = Math.hypot(nx - st.x, nz - st.z) < v * dt * 0.8;
+        edgeT = c[2] && held ? edgeT + dt : 0; wallT = !c[2] && wall && v > 1 ? wallT + dt : 0;
       }
       const adv = Math.hypot(nx - st.x, nz - st.z);
+      // tell the visitor what is in the way once, then stay quiet for a while
+      if (quiet <= 0 && (edgeT > 0.5 || wallT > 0.9)) { quiet = 7; onBlocked && onBlocked(edgeT > 0.5 ? 'edge' : 'wall'); }
       if (st.go) st.go.stuck = adv < v * dt * 0.3 ? st.go.stuck + dt : 0;
       st.x = nx; st.z = nz; st.bob += adv * (1 - 0.22 * runK); st.moved += adv;
     }

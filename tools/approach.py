@@ -1,6 +1,6 @@
 # Pictures of the last metres before a building's door, as the preview shows them. python3 tools/approach.py OUT id id ...
-import asyncio,json,sys
-sys.path.insert(0,'/home/claude/kom/tools')
+import asyncio,json,sys,os
+sys.path.insert(0,os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'tools'))
 from kit import *
 from playwright.async_api import async_playwright
 async def main():

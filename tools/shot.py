@@ -1,6 +1,6 @@
 # Render single frames: python3 tools/shot.py W H OUT '[{"x":..,"z":..,"bearing":..,"pitch":..,"fov":..}|{"photo":["A",90]}]' [keepui]
-import asyncio,json,sys
-sys.path.insert(0,'/home/claude/kom/tools')
+import asyncio,json,sys,os
+sys.path.insert(0,os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'tools'))
 from kit import *
 from playwright.async_api import async_playwright
 async def main():

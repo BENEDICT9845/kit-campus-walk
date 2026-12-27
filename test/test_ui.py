@@ -1,9 +1,9 @@
 # Interface and behaviour tests in headless Chromium (software GL). Run from the project folder: python3 test/test_ui.py
-import asyncio,sys,json,math
-sys.path.insert(0,'/home/claude/kom/tools')
+import asyncio,sys,json,math,os
+sys.path.insert(0,os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'tools'))
 from kit import *
 from playwright.async_api import async_playwright
-OUT=ROOT+'/shots/'
+OUT=ROOT+'/shots/';os.makedirs(OUT,exist_ok=True)
 SMALL="[...document.querySelectorAll('body *')].filter(e=>e.offsetParent&&e.childNodes.length&&[...e.childNodes].some(n=>n.nodeType==3&&n.nodeValue.trim())&&parseFloat(getComputedStyle(e).fontSize)<13).map(e=>e.id||e.className||e.tagName)"
 async def main():
     srv=serve();res={}
@@ -59,6 +59,32 @@ async def main():
         chk=await g.evaluate('''()=>{const n=__kit.world.nav,o={n:0,bad:[],unwalk:[],len:{}};for(const d of n.data.dest){const r=n.route({x:137,z:100},d.node);if(!r){o.bad.push(d.id);continue}
           const s=n.directions(r,d);if(!s.length||s[s.length-1].kind!=="arrive")o.bad.push(d.id);const p=n.nodePos(d.node);if(!n.region.ok(p.x,p.z))o.unwalk.push(d.id);o.n++;o.len[d.id]=Math.round(r.len)}return o}''')
         print('destinations',chk['n'],'bad',chk['bad'],'door not walkable',chk['unwalk'],'Audimax',chk['len']['30.95'],'Gerthsen',chk['len'].get('30.21'));assert chk['n']>=140 and not chk['bad'] and not chk['unwalk'] and 300<chk['len']['30.95']<380
+        # no route may touch a building, whatever building it starts from
+        chk=await g.evaluate('''()=>{const n=__kit.world.nav,D=n.data.dest,o={n:0,bad:[],doors:{}};for(const d of D)o.doors[d.door]=(o.doors[d.door]||0)+1;
+          for(let k=0;k<D.length;k+=6){const s=n.nodePos(D[k].node);for(const d of D){const r=n.route(s,d.node);o.n++;if(!r){o.bad.push(D[k].id+'>'+d.id+' none');continue}for(let i=1;i<r.pts.length;i++)if(!n.ground.clear(...r.pts[i-1],...r.pts[i])){o.bad.push(D[k].id+'>'+d.id);break}}}
+          o.problems=n.data.problems;return o}''')
+        print('routes checked for buildings',chk['n'],'bad',chk['bad'][:5],'doors',chk['doors']);assert not chk['bad'] and not chk['problems'],chk
+        # the same routes on foot, with walls: every door can really be walked to
+        foot=await g.evaluate('''()=>{const k=__kit,n=k.world.nav,st=k.walker.st,bad=[];st.run=true;dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}));
+          for(const d of n.data.dest){st.x=137;st.z=100;st.vx=st.vz=0;k.walker.stop();const r=n.route({x:137,z:100},d.node),end=r.pts[r.pts.length-1];let h=0,t=0,ok=false;
+            while(t<r.len/2+30){const l=n.locate(r,st.x,st.z,h);h=l.i;if(Math.hypot(end[0]-st.x,end[1]-st.z)<3){ok=true;break}const q=n.pointAt(r,l.s+2.5);st.bearing=Math.atan2(q[0]-st.x,-(q[1]-st.z));k.walker.step(0.05);t+=0.05}
+            if(!ok)bad.push(d.id)}
+          dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));st.run=false;return bad}''')
+        print('not reachable on foot',foot);assert not foot
+        # placed inside a building: one is brought back outside
+        for x,z in ((-60,-90),(40,155),(170,70),(-40,120)):
+            await g.evaluate('v=>__kit.set(v)',{'x':x,'z':z});q=await g.evaluate('()=>{const k=__kit,s=k.walker.st,was=k.world.nav.ground.ok(s.x,s.z);for(let i=0;i<6;i++)k.ui.tick(0.3);return [was,k.world.nav.ground.ok(s.x,s.z),k.state(),document.getElementById("tip").textContent]}')
+            print('inside',(x,z),q);assert q[1] and (q[0] or 'back outside' in q[3]),'locked in a building'
+        # open ground between the paths is walkable, and the message only comes at the real edge
+        q=await g.evaluate('''()=>{const n=__kit.world.nav;let free=0,far=0;for(let x=-800;x<680;x+=5)for(let z=-700;z<340;z+=5)if(n.region.ok(x,z)&&n.ground.ok(x,z)){free++;const e=n.nearestEdge(x,z,3);if(e&&e.d>8)far++}return [free*25/1e4,far*25/1e4]}''')
+        print('walkable hectares',q[0],'of which away from paths',q[1]);assert q[0]>50 and q[1]>10
+        async def push(x,z,br,n=300):
+            await g.evaluate('v=>__kit.set(v)',{'x':x,'z':z,'bearing':br,'pitch':0});return await g.evaluate("n=>{const k=__kit;k.ui.clearRoute();k.ui.toast('');dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}));for(let i=0;i<n;i++)k.step(0.05);dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));return [k.state(),document.getElementById('tip').textContent]}",n)
+        e=await push(-300,-200,0,700);print('edge',e);assert 'map ends here' in e[1] and await g.evaluate('__kit.world.guide.hinting')
+        e=await push(-20,-10,180,1000);print('building',e);assert 'in the way' in e[1] and await g.evaluate('__kit.world.guide.hinting'),'no open way shown'
+        # people and cyclists: present, never inside buildings
+        q=await g.evaluate('''()=>{const k=__kit;k.set({x:-40,z:-40});let bad=0,n=0;for(let i=0;i<2000;i++){k.world.life.update(0.05,i*0.05,k.walker.st);if(i%20==0)for(const f of k.world.life.figures()){n++;if(!k.world.nav.ground.ok(f.x,f.z))bad++}}return [n,bad]}''')
+        print('figures seen, in buildings',q);assert q[0]>500 and q[1]==0
         # the preview walks the whole way to the Audimax; drawing load is sampled on the way
         await g.evaluate('v=>__kit.set(v)',{'x':137,'z':100,'bearing':22,'pitch':3});await g.evaluate("__kit.ui.setDest(__kit.ui.byId.get('30.95'),true)")
         await g.click('#bPrev');along=[]
@@ -84,7 +110,7 @@ async def main():
             p=await g.evaluate("i=>{const n=__kit.world.nav,d=n.data.dest.find(d=>d.id==i),p=n.nodePos(d.node);return [p.x,p.z,Math.atan2(d.x-p.x,-(d.z-p.z))*180/Math.PI]}",i)
             for off in(0,120,240):
                 await g.evaluate('v=>__kit.set(v)',{'x':p[0],'z':p[1],'bearing':p[2]+off,'pitch':5});f=await g.evaluate('__kit.frame(0)');worst={k_:max(worst[k_],f[k_]) for k_ in worst}
-        print('worst anywhere',worst);assert worst['calls']<=100 and worst['triangles']<=250000
+        print('worst anywhere',worst);assert worst['calls']<=100 and worst['triangles']<=250000,worst
         # walls: holding "forward" must never end inside InformatiKOM or on the road away from the crossing
         for x,z,br in((137,100,60),(137,100,20),(134,95,270),(134,70,270),(60,72,0),(-20,10,90)):
             await g.evaluate('v=>__kit.set(v)',{'x':x,'z':z,'bearing':br,'pitch':0})

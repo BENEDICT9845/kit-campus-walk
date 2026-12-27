@@ -1,0 +1,8 @@
+# only needed for the browser test and for rebuilding map data; the site itself needs nothing
+playwright
+numpy
+scipy
+shapely
+pyproj
+pillow
+mapbox_earcut
