@@ -83,7 +83,7 @@ function enter() {
   const s = $('start'); s.classList.add('off'); setTimeout(() => s.remove(), 600);
   $('hud').classList.add('on');
   const coarse = matchMedia('(pointer:coarse)').matches;
-  if (!ui.fromHash()) ui.toast(coarse ? 'Tap "Where to?" to pick a building. Drag to look, left thumb walks.' : 'Click "Where to?" to pick a building. Drag to look, W A S D to walk.', 8000);
+  if (!ui.fromHash()) ui.toast(coarse ? 'Tap "Where to?" to pick a building. Drag to look. Left thumb walks, push further to run.' : 'Click "Where to?" to pick a building. Drag to look, W A S D to walk, Shift to run.', 8000);
 }
 
 let slow = 0;
