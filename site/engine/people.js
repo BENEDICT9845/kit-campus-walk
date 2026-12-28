@@ -160,25 +160,60 @@ function addBody(S, look, q) {
   if (hi) for (const s of [-1, 1]) S.tube([[0.872, 0.026, 0.013], [0.845, 0.043, 0.0125], [0.815, 0.051, 0.0105], [0.798, 0.052, 0.006]].map(([y, z, k]) => ({ c: [s * (out(y) - 0.012), y, z], a: k * r, b: k * r, j: [ARM, s, 2] })), 5, SLOT.skin);
 }
 
-// The bag carries the project's own mark, a map pin. No KIT logo: this is an unofficial project.
+// An ordinary student backpack: main and front pocket with zips, bottle pockets, straps. It carries no symbol; the visitor's own
+// gets a small patch in avatar.js.
 function addBag(S, look, q) {
   const hi = q > 0, J = [TORSO, 0, 1], w = look.body === 'woman' ? 0.93 : 1, hood = look.top === 'tshirt' ? 0 : 0.012, z0 = -0.182 - hood;
-  const box = (rows, slot, seg, t) => S.tube(rows.map(([y, a, b, z]) => ({ c: [0, y, z0 + z], a: a * w, b, e: 4.5, j: J, t })), seg, slot);
-  box([[1.030, 0.100, 0.045, 0.005], [1.045, 0.128, 0.068, 0], [1.10, 0.138, 0.078, -0.002], [1.28, 0.138, 0.076, 0], [1.39, 0.126, 0.066, 0.008], [1.435, 0.098, 0.046, 0.020], [1.448, 0.060, 0.025, 0.026]].filter((_, i) => hi || [0, 2, 4, 6].includes(i)), SLOT.bag, hi ? 16 : q < 0 ? 4 : 8);
+  const box = (rows, slot, seg, t, x0 = 0, e = 4.5) => S.tube(rows.map(([y, a, b, z, k]) => ({ c: [x0, y, z0 + z], a: a * w, b, e, j: J, t: k || t })), seg, slot);
+  const sack = [[1.030, 0.100, 0.045, 0.005, 0.6], [1.045, 0.128, 0.068, 0, 0.66], [1.10, 0.138, 0.078, -0.002], [1.28, 0.138, 0.076, 0], [1.37, 0.130, 0.069, 0.006], [1.415, 0.108, 0.053, 0.015], [1.440, 0.072, 0.032, 0.023], [1.448, 0.040, 0.016, 0.026]];
+  const pocket = [[1.074, 0.106, 0.036, -0.068], [1.19, 0.106, 0.036, -0.066], [1.235, 0.094, 0.030, -0.062], [1.252, 0.066, 0.014, -0.058]];
+  box(sack.filter((_, i) => hi || [0, 2, 4, 6].includes(i)), SLOT.bag, hi ? 14 : q < 0 ? 4 : 8);
+  if (q >= 0) box(hi ? pocket : [pocket[0], pocket[2]], SLOT.bag, hi ? 12 : 8, 0.88);
   if (hi) {
-    box([[1.060, 0.086, 0.018, -0.078], [1.072, 0.104, 0.030, -0.080], [1.20, 0.104, 0.030, -0.080], [1.222, 0.094, 0.020, -0.076]], SLOT.bag, 12, 0.86);
-    box([[1.336, 0.098, 0.004, -0.0715], [1.342, 0.098, 0.004, -0.0715]], SLOT.dark, 4);
-    // map pin
-    const z = z0 - 0.1112, cy = 1.155, R = 0.030, put = (pts, tri) => { const b = S.p.length / 3; for (const [x, y] of pts) { S.p.push(x, y, z); S.n.push(0, 0, -1); S.j.push(...J); S.m.push(SLOT.white, 1, 1); } for (const t of tri) S.i.push(b + t); }, pts = [], tri = [], N = 18;
-    for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; pts.push([Math.cos(a) * R, Math.sin(a) * R + cy], [Math.cos(a) * 0.012, Math.sin(a) * 0.012 + cy]); const k = i * 2, l = ((i + 1) % N) * 2; tri.push(k, l, k + 1, l, l + 1, k + 1); }
-    pts.push([-R * 0.86, cy - R * 0.5], [R * 0.86, cy - R * 0.5], [0, cy - 0.062], [0, cy - R * 0.55]); tri.push(36, 38, 39, 39, 38, 37); put(pts, tri);
-    S.tube([-1, -0.6, 0.6, 1].map((k) => ({ c: [k * 0.034, 1.455 + (Math.abs(k) < 1 ? 0.026 : 0), z0 + 0.024], a: 0.005, b: 0.008, u: [0, 1, 0], v: [0, 0, 1], j: J })), 5, SLOT.dark);
+    // outer surface of a part at height y and distance x from the middle, so that zips lie on the cloth
+    const face = (rows, x, y) => { let i = 0; while (i < rows.length - 2 && rows[i + 1][0] < y) i++; const t = (y - rows[i][0]) / (rows[i + 1][0] - rows[i][0]), [, a, b, z] = rows[i].map((v, k) => lerp(v, rows[i + 1][k], t)); return z0 + z - b * (1 - Math.min(0.98, Math.abs(x) / a) ** 4.5) ** (1 / 4.5); };
+    const zip = (rows, pts) => S.tube(pts.map(([x, y], i) => { const p = pts[Math.max(0, i - 1)], n = pts[Math.min(pts.length - 1, i + 1)], dx = n[0] - p[0], dy = n[1] - p[1], l = Math.hypot(dx, dy); return { c: [x * w, y, face(rows, x, y) - 0.0025], a: 0.0042, b: 0.0030, u: [-dy / l, dx / l, 0], v: [0, 0, 1], j: J, t: 0.38 }; }), 3, SLOT.bag, true);
+    const pull = (rows, x, y) => box([[y - 0.030, 0.0048, 0.0022, face(rows, x, y - 0.026) - z0 - 0.004], [y, 0.0034, 0.0022, face(rows, x, y) - z0 - 0.004]], SLOT.white, 4, 0.72, x * w, 2);
+    zip(sack, [[-0.108, 1.235], [-0.110, 1.31], [-0.101, 1.365], [-0.076, 1.397], [-0.034, 1.413], [0.034, 1.413], [0.076, 1.397], [0.101, 1.365], [0.110, 1.31], [0.108, 1.235]]); pull(sack, 0.108, 1.262);
+    zip(pocket, [[-0.090, 1.172], [-0.084, 1.206], [-0.062, 1.227], [0.062, 1.227], [0.084, 1.206], [0.090, 1.172]]); pull(pocket, -0.074, 1.216);
+    for (const s of [-1, 1]) box([[1.056, 0.016, 0.050, 0.002], [1.165, 0.021, 0.054, 0.004]], SLOT.bag, 8, 0.70, s * 0.133 * w, 3);      // bottle pockets
+    S.tube([-1, -0.6, 0.6, 1].map((k) => ({ c: [k * 0.034, 1.440 + (Math.abs(k) < 1 ? 0.030 : 0), z0 + 0.024], a: 0.005, b: 0.008, u: [0, 1, 0], v: [0, 0, 1], j: J })), 5, SLOT.bag, false);
   }
+  straps(S, look, q);
+}
+function straps(S, look, q) {
+  const hi = q > 0, w = look.body === 'woman' ? 0.93 : 1, hood = look.top === 'tshirt' ? 0 : 0.012;
   const up = hood * 0.6;
   if (q >= 0) for (const s of [-1, 1]) S.tube([[0.088, 1.405, -0.128 - hood], [0.092, 1.462, -0.092], [0.095, 1.490, -0.040], [0.096, 1.486, 0.020], [0.098, 1.440, 0.078], [0.100, 1.360, 0.108], [0.104, 1.260, w < 1 ? 0.118 : 0.110], [0.120, 1.150, 0.086], [0.146, 1.090, 0.020], [0.140, 1.070, -0.090], [0.120, 1.065, -0.140]].filter((_, i) => hi || [0, 3, 5, 7, 10].includes(i)).map(([x, y, z], i, a) => {
     const p = a[Math.max(0, i - 1)], n = a[Math.min(a.length - 1, i + 1)], ty = n[1] - p[1], tz = n[2] - p[2], l = Math.hypot(ty, tz) || 1;
     return { c: [s * x * (w < 1 ? (y > 1.3 ? 0.9 : w) : y < 1.2 ? 1.17 : 1), y + (z > -0.1 && y > 1.4 ? up : 0), z + (z > 0 ? up : 0)], a: y < 1.2 ? 0.012 : 0.021, b: 0.0075, u: [1, 0, 0], v: [0, -tz / l, ty / l], e: 3, j: chestJ(y), t: 0.8 };
   }), hi ? 6 : 3, SLOT.bag);
+}
+// The visitor's bag: black, with a rolled top held by a strap and buckle, a large front pocket and a reflective strip.
+function addRolltop(S, look, q) {
+  const hi = q > 0, J = [TORSO, 0, 1], w = look.body === 'woman' ? 0.93 : 1, z0 = -0.182 - (look.top === 'tshirt' ? 0 : 0.012);
+  const box = (rows, slot, seg, t, x0 = 0, e = 5) => S.tube(rows.map(([y, a, b, z, k]) => ({ c: [x0, y, z0 + z], a: a * w, b, e, j: J, t: k || t })), seg, slot);
+  box([[1.018, 0.116, 0.050, 0.004], [1.030, 0.134, 0.064, 0], [1.10, 0.137, 0.068, -0.002], [1.27, 0.134, 0.064, 0], [1.37, 0.131, 0.050, 0.008], [1.430, 0.146, 0.026, 0.016]].filter((_, i) => hi || i % 2 === 1), SLOT.bag, hi ? 14 : 8);
+  box([[1.036, 0.139, 0.069, -0.002], [1.10, 0.1415, 0.0735, -0.003], [1.256, 0.1385, 0.0705, -0.002, 1.05], [1.262, 0.1365, 0.0675, -0.001, 1.9]].filter((_, i) => hi || i % 2 === 0), SLOT.bag, hi ? 14 : 8, 1.05);      // front pocket with its hem
+  // rolled top: wider than the bag, ends hanging a little
+  const roll = (y0, h, d, z, wide, t) => S.tube((hi ? [-1, -0.94, -0.5, 0.5, 0.94, 1] : [-1, 1]).map((k) => ({ c: [k * wide * w, y0 - Math.abs(k) ** 3 * 0.012, z0 + z], a: h * (hi && Math.abs(k) === 1 ? 0.75 : 1), b: d, u: [0, 1, 0], v: [0, 0, 1], e: 3, j: J, t })), hi ? 8 : 5, SLOT.bag);
+  roll(1.452, 0.024, 0.030, 0.006, 0.170, 1.15); if (hi) roll(1.424, 0.011, 0.034, 0.008, 0.160, 0.85);
+  if (hi) {
+    const band = (pts, wd, t, slot = SLOT.bag, th = 0.0025) => S.tube(pts.map(([y, z], i) => { const p = pts[Math.max(0, i - 1)], n = pts[Math.min(pts.length - 1, i + 1)], dy = n[0] - p[0], dz = n[1] - p[1], l = Math.hypot(dy, dz); return { c: [0, y, z0 + z], a: wd, b: th, u: [1, 0, 0], v: [0, -dz / l, dy / l], e: 5, j: J, t }; }), 6, slot);
+    band([[1.478, 0.012], [1.474, -0.014], [1.452, -0.027], [1.424, -0.030], [1.396, -0.040], [1.290, -0.0665]], 0.017, 1.9);                 // strap
+    band([[1.436, -0.030], [1.400, -0.040]], 0.0225, 3.2, SLOT.bag, 0.006);                                                                      // buckle
+    for (const s of [-1, 1]) S.tube([[1.036, -0.066], [1.10, -0.0725], [1.258, -0.069]].map(([y, z]) => ({ c: [s * 0.108 * w, y, z0 + z], a: 0.0014, b: 0.0025, j: J, t: 1.9 })), 3, SLOT.bag, true);      // seams
+    band([[1.0755, -0.0745], [1.0805, -0.0748]], 0.0255, 0.62, SLOT.white, 0.0012);                                                           // reflective strip
+    S.tube([-1, -0.6, 0.6, 1].map((k) => ({ c: [k * 0.045, 1.462 + (Math.abs(k) < 1 ? 0.028 : 0), z0 + 0.026], a: 0.005, b: 0.010, u: [0, 1, 0], v: [0, 0, 1], j: J, t: 1.3 })), 5, SLOT.bag);
+  }
+  straps(S, look, q);
+}
+// Where the logo sits on the front pocket of the visitor's bag.
+export const badgeAt = (look) => [0, 1.166, -0.182 - (look.top === 'tshirt' ? 0 : 0.012) - 0.0762];
+// Places something that is fixed to the back of a figure; m: matrix of the figure from placed(), P: its pose
+const Mb = new T.Matrix4();
+export function onBack(target, m, P) {
+  target.copy(m).multiply(Mb.makeTranslation(0, P[10], 0)).multiply(Mb.makeRotationY(P[13])).multiply(Mb.makeTranslation(0, 0.98, 0)).multiply(Mb.makeRotationX(P[11])).multiply(Mb.makeTranslation(0, -0.98, 0)); return target;
 }
 const chestJ = (y) => [TORSO, 0, smooth(0.96, 1.26, y)];
 
@@ -205,7 +240,7 @@ export const RIDER = { y: 0.30, z: 0.15, r: 0.165, hy: 1.10, hz: 0.50, sit: 0.98
 
 // quality 1: seen from a few steps away; 0: passers-by and shadows. extra(S): more parts, such as a bicycle
 export function figure(look, quality = 1, extra) {
-  const S = new Shape(); addBody(S, look, quality); addHead(S, look, quality); if (look.bag === 'backpack') addBag(S, look, quality); if (extra) extra(S, quality);
+  const S = new Shape(); addBody(S, look, quality); addHead(S, look, quality); if (look.bag === 'backpack') addBag(S, look, quality); if (look.bag === 'rolltop') addRolltop(S, look, quality); if (extra) extra(S, quality);
   return S.build();
 }
 

@@ -3,19 +3,39 @@
 // pulled in all the way it is the first-person view again. Two draw calls (person, shadow).
 // While the look is being changed, the camera stands in front of the person instead.
 import * as T from 'three';
-import { figure, crowd, createGait, colours, placed, bike, newPose, ridePose, RIDER } from './people.js';
+import { decalMaterial } from './shade.js';
+import { badgeAt, onBack, figure, crowd, createGait, colours, placed, bike, newPose, ridePose, RIDER } from './people.js';
 
 const DIST = 4.2, LIFT = 0.45, FAR = 1.25, TILT = 0.10, HEAD = 1.62, NEAR_HIDE = 1.0, NEAR_FULL = 1.9;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), SHAPE = ['body', 'hair', 'top', 'bag'];
 
 // walls(x, z) -> list of nearby segments [ax, az, bx, bz]; crowns: function (x, z) -> nearby [x, z, r, y0]
-export function createAvatar({ scene, camera, walls, crowns, look }) {
+// logo: address of a picture for the backpack, or '' for a plain one
+export function createAvatar({ scene, camera, walls, crowns, look, logo = '' }) {
   const fade = { value: 1 }, lit = { value: 0 }, person = crowd(figure(look, 1), 1, false, fade, lit), shade = crowd(figure(look, 0), 1, true, fade), body = person.mesh, flat = shade.mesh, gait = createGait();
   const group = new T.Group(); group.name = 'avatar'; group.add(body, flat); group.visible = false; scene.add(group);
   // the bicycle is a figure of its own, built once: getting on and off changes nothing but what is drawn
   const cycle = crowd(bike(1), 1, false, fade), track = crowd(bike(0), 1, true, fade), BIKE = colours({ skin: '#8a8f96', hairC: '#c03a2e', topC: '#8a8f96', legC: '#8a8f96', bagC: '#b23a30', shoeC: '#7a5136' });
   const P2 = newPose(); let crank = 0, far = 1; group.add(cycle.mesh, track.mesh);
   const s = { on: false, close: false, dist: DIST, want: DIST, face: null, fade: 1, show: null }; let C = colours(look), time = 0;
+
+  // the picture on the front pocket, printed on the cloth; drawn only once its file has arrived. No file, no picture.
+  let badge = null;
+  if (logo) {
+    const im = new Image(); im.onerror = () => {}; im.onload = () => {
+      const W = 512, pad = 16, H = Math.round((W - 2 * pad) * im.naturalHeight / im.naturalWidth) + 2 * pad, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = W; c.height = H;
+      g.fillStyle = look.bagC; g.fillRect(0, 0, W, H); g.drawImage(im, pad, pad, W - 2 * pad, H - 2 * pad);
+      const tex = new T.CanvasTexture(c); tex.anisotropy = 4; const w = 0.104, q = new T.PlaneGeometry(w, w * H / W); q.rotateY(Math.PI);
+      q.setAttribute('aC', new T.BufferAttribute(new Float32Array(16).fill(1), 4));
+      badge = new T.Mesh(q, decalMaterial(tex)); badge.name = 'badge'; badge.matrixAutoUpdate = false; badge.frustumCulled = false; badge.visible = false; badge.userData.noShadow = badge.userData.noEnv = true; group.add(badge);
+    };
+    im.src = logo;
+  }
+  const Mt = new T.Matrix4();
+  function sew(m, P) {
+    if (!badge) return; badge.visible = look.bag === 'rolltop' && s.fade > 0.5; if (!badge.visible) return;
+    const [x, y, z] = badgeAt(look); onBack(badge.matrix, m, P).multiply(Mt.makeTranslation(x, y, z)); badge.matrixWorldNeedsUpdate = true;
+  }
 
   // changes the look; a new body shape is built only when it is needed
   function wear(l) {
@@ -58,12 +78,13 @@ export function createAvatar({ scene, camera, walls, crowns, look }) {
     P2[14] = -Math.max(-0.7, Math.min(0.7, Math.abs(see) < 2 ? see : 0)); P2[15] = P2[11] * 0.9 + Math.max(-0.3, Math.min(0.3, st.pitch * 0.5)); P2[17] = st.lean - 0.11 * k;
     fade.value = s.fade; lit.value = 0;
     const m = placed(st.x, st.z, Math.PI - s.face, 1, P2); for (const [c, C2] of [[person, C], [shade, C], [cycle, BIKE], [track, BIKE]]) { c.begin(); if (s.fade > 0) c.put(m, P2, C2); c.end(); }
+    sew(m, P2);
   }
   function draw(st, dt, v, turn) {
     const see = wrap(st.bearing - s.face); if (st.ride && !s.show) { ride(st, dt, v, see); return; }
     cycle.mesh.visible = track.mesh.visible = false; const P = gait.go(dt, v, time, { turn: -turn, look: s.show ? -Math.max(-0.5, Math.min(0.5, wrap(see + Math.PI))) * 0.7 : v > 0.15 || Math.abs(see) < 1.6 ? -Math.max(-0.9, Math.min(0.9, see)) : 0, up: s.show ? 0 : Math.max(-0.3, Math.min(0.4, st.pitch * 0.6)) });
     fade.value = s.fade; lit.value = s.show ? 1.1 : 0; body.visible = flat.visible = s.fade > 0;
-    const m = placed(st.x, st.z, Math.PI - s.face, 1, P); for (const c of [person, shade]) { c.begin(); c.put(m, P, C); c.end(); } if (!(s.fade > 0)) body.visible = flat.visible = false;
+    const m = placed(st.x, st.z, Math.PI - s.face, 1, P); for (const c of [person, shade]) { c.begin(); c.put(m, P, C); c.end(); } sew(m, P); if (!(s.fade > 0)) body.visible = flat.visible = false;
   }
 
   // places the camera for the walker state st; dt = 0 snaps

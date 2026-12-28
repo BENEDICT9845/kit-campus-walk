@@ -6,7 +6,7 @@ Pick a building, see the way, and walk it in 3D before you go. Runs in a phone b
 
 You can help without writing code: [say where a door is](https://github.com/BENEDICT9845/kit-campus-walk/issues/new?template=door.yml), [send your own photo or short video](https://github.com/BENEDICT9845/kit-campus-walk/issues/new?template=photo.yml) or [suggest a use](https://github.com/BENEDICT9845/kit-campus-walk/issues/new?template=idea.yml). [CONTRIBUTING.md](CONTRIBUTING.md) explains each step.
 
-Unofficial student project. Not affiliated with KIT. No KIT logo is used.
+Unofficial student project. Not affiliated with KIT.
 
 ## What it does
 
@@ -112,3 +112,5 @@ The browser test checks three screen sizes, search, routes to every building on 
 ## Licence
 
 Code: [MIT](LICENSE). You may use, change and share it, also commercially, as long as the licence text stays with it. Data: see [DATA.md](DATA.md). Each source keeps its own licence and credit.
+
+The small logo on the walking person's backpack (`site/kit-logo.svg`) is a protected mark of the Karlsruhe Institute of Technology. It is **not** covered by the MIT licence and is used without affiliation with or endorsement by KIT. If you reuse this project, take it out: set `BAG_LOGO` in `site/looks.js` to `''` or delete the file, and the backpack is plain.

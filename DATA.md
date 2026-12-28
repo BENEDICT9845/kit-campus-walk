@@ -13,6 +13,7 @@
 | Beyond the campus edge: ground photo, single trees, roof colours | the LGL aerial photo above | dl-de/by-2-0 | as above |
 | Wall colours of 180 houses at the edge (`around/fronts.json`) | 360° street photos on Panoramax by its contributors, among them ZXStreetview and enscha | CC BY-SA 4.0 | Wall colours: Panoramax contributors. Only one average colour per house was taken; no photo is part of the app |
 | Fronts of the campus buildings (`data/campus_fronts.json`; each building names its source) | Street photos on Panoramax by its contributors, among them ZXStreetview and enscha (CC BY-SA 4.0); photos on Wikimedia Commons (CC BY and CC BY-SA, list below); wall and roof colours and storeys from OpenStreetMap (ODbL); aerial photo of the State of Baden-Württemberg (LGL, dl-de/by-2-0) | see left | Used as visual reference: colours, storeys and kinds of windows were noted by hand. No photo is part of the app |
+| Small logo on the visitor's backpack, `site/kit-logo.svg` | Logo of the Karlsruhe Institute of Technology (KIT) | **not open**: KIT's protected mark, not covered by this project's licences, used without affiliation. `BAG_LOGO` in `site/looks.js` switches it off | KIT logo: protected mark of KIT |
 | Look of the InformatiKOM forecourt | Street photos by ZX Streetview on Panoramax, 10 Sep 2024 | CC BY-SA 4.0 | used as visual reference only; no photo is part of the app |
 
 Notes:

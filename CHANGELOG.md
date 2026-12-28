@@ -1,5 +1,9 @@
 # Changelog
 
+## Next
+
+- Your walking person carries a black roll-top backpack with a small KIT logo, which one line in `site/looks.js` switches off. The other people carry ordinary backpacks with zips and pockets, without any symbol.
+
 ## 0.6 (28 December 2026)
 
 - Compared with KIT's interactive campus plan: 30.80 added, 01.90 has its full size, the entrance hall belongs to 01.12.

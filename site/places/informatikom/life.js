@@ -16,7 +16,7 @@ const KINDS = [
   { look: { body: 'man', hair: 'short', top: 'tshirt', bag: 'none' }, n: 4 },
 ];
 const NEAR = 13, SHADOW = 75, CLOSE = 2;                                     // metres: finer figure, shadow; most fine figures per kind
-const BAGS = ['#39404a', '#7c2f36', '#2f6f73', '#c08a35', '#5c6b4a', '#23262b'];
+const BAGS = ['#39404a', '#7c2f36', '#34486b', '#8a7452', '#5c6b4a', '#23262b'];
 const WALKERS = 18, RIDERS = 8;
 
 export function buildLife(drain, camera) {

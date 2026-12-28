@@ -8,6 +8,7 @@ import { makeLoader } from './engine/load.js';
 import { createWalker } from './engine/walk.js';
 import { createAvatar } from './engine/avatar.js';
 import { createLook, savedLook } from './look.js';
+import { BAG_LOGO } from './looks.js';
 import { createLabels } from './engine/labels.js';
 import * as place from './places/informatikom/index.js';
 import { createSteps } from './engine/audio.js';
@@ -59,7 +60,7 @@ async function boot(saved) {
     walker = createWalker({ canvas: $('c'), camera, stickEl: $('stick'), start, region: world.nav.region, colliders: world.colliders, eye: place.info.eye,
       onStep: (run) => audio.step(run), onArrive: () => ui.onArrive(), onManual: () => ui.onManual(), onBlocked: (what) => ui.onBlocked(what) });
     addEventListener('resize', () => walker.setFov(camera.fov));
-    avatar = createAvatar({ scene, camera, walls: walker.near, crowns: world.crowns, look: savedLook() });
+    avatar = createAvatar({ scene, camera, walls: walker.near, crowns: world.crowns, look: savedLook(), logo: BAG_LOGO });
     look = createLook({ look: avatar.look, onChange: (l) => avatar.wear(l), onClose: () => { avatar.show(walker.st, false); walker.place(); } });
     $('bLook').onclick = () => { walker.stop(); ui.onManual(); avatar.show(walker.st, true); look.open(); };
     $('bView').onclick = () => { backTo = null; setView(avatar.s.on ? 'eyes' : 'person'); if (avatar.s.on && atDoor()) ui.toast('Close to a door you look through your own eyes, so nothing hides it. Walk on to see the person again.', 5000); };

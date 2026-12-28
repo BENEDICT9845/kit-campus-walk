@@ -101,7 +101,7 @@ Fork the project, make a branch, change it, and open a pull request against `mai
 ## Rules
 
 - Your own material or open data only. Nothing from Google Maps or Street View.
-- No KIT logo. Keep "unofficial" visible.
+- Keep "unofficial" visible. No logos or trademarks, with one exception: the small KIT logo on the visitor's own backpack. It is KIT's protected mark and not part of the open licence (see README).
 - Keep the credit of every data source (see DATA.md).
 - Code you send is shared under the MIT licence, map data under ODbL, photos and videos under CC BY 4.0.
 - Be kind. Everyone here does this in their free time.

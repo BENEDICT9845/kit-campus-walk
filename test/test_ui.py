@@ -144,6 +144,7 @@ async def main():
         await g.evaluate('v=>__kit.set(v)',{'x':137,'z':100,'bearing':22,'pitch':3});v=await g.evaluate(VIEW);assert not v['on'] and not v['shown'],v
         await g.evaluate("__kit.ui.clearRoute()");await g.click('#bView');f=await g.evaluate('()=>{for(let i=0;i<60;i++)__kit.step(0.05);return __kit.frame(0)}');v=await g.evaluate(VIEW);print('person',v,f);assert v['on'] and v['shown'] and v['dist']>2 and v['pressed']=='true',v
         assert f['calls']<=100 and f['triangles']<=250000,f
+        logo=await g.evaluate('''()=>{let v=null;__kit.avatar.group.traverse(o=>{if(o.name==='badge')v=o.visible});return v}''');print('logo on the bag',logo);assert logo is not False,'the logo file is there but not shown'
         await g.evaluate("__kit.ui.setDest(__kit.ui.byId.get('30.95'),true)");await g.click('#bSkip');await g.evaluate('()=>{for(let i=0;i<60;i++)__kit.step(0.05)}');v=await g.evaluate(VIEW);print('at the door',v);assert not v['shown'],'the person hides the door'
         await g.evaluate("__kit.ui.clearRoute()");await g.click('#bView');v=await g.evaluate(VIEW);assert not v['on'] and not v['shown'],v
         # your look: opens from the person view, turns the camera round, keeps the choice, and gives the view back
