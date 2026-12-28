@@ -327,6 +327,13 @@ export function ridePose(P, turn, { y, z, r, hy, hz, sit, lean }) {
   return P;
 }
 
+// Sitting on something of the given height, feet on the ground, hands beside the hips. Goes on top of a standing pose.
+export function sitPose(P, height) {
+  const look = P[14], breath = P[11];
+  ridePose(P, 0, { y: -0.015, z: 0.52, r: 0, hy: height + 0.09, hz: 0.10, sit: height + 0.10, lean: 0.08 });
+  P[4] += 0.12; P[5] += 0.12; P[11] += breath; P[14] = look; P[15] = P[11] * 0.85; P[18] = P[19] = 0;
+}
+
 // ---- drawing ---------------------------------------------------------------------------
 const VS = /* glsl */`
 attribute vec3 aJ,aM;attribute vec4 iP0,iP1,iP2,iP3;attribute vec4 iC0,iC1;

@@ -1,5 +1,9 @@
 # Changelog
 
+## Not released yet
+
+- The KIT letters in front of the library, which stand there since December 2025: the teal fan, K, I and T on their grey base, 5.4 m long and 2 m high. A few people have their picture taken with them. `LOGO_STRUCTURE` in `site/looks.js` switches both off.
+
 ## 0.7 (28 December 2026)
 
 - Your walking person carries a black roll-top backpack with a small KIT logo, which one line in `site/looks.js` switches off. The other people carry ordinary backpacks with zips and pockets, without any symbol.

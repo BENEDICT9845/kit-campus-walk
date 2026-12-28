@@ -113,4 +113,4 @@ The browser test checks three screen sizes, search, routes to every building on 
 
 Code: [MIT](LICENSE). You may use, change and share it, also commercially, as long as the licence text stays with it. Data: see [DATA.md](DATA.md). Each source keeps its own licence and credit.
 
-The small logo on the walking person's backpack (`site/kit-logo.svg`) is a protected mark of the Karlsruhe Institute of Technology. It is **not** covered by the MIT licence and is used without affiliation with or endorsement by KIT. If you reuse this project, take it out: set `BAG_LOGO` in `site/looks.js` to `''` or delete the file, and the backpack is plain.
+The small logo on the walking person's backpack (`site/kit-logo.svg`) is a protected mark of the Karlsruhe Institute of Technology. It is **not** covered by the MIT licence and is used without affiliation with or endorsement by KIT. If you reuse this project, take it out: set `BAG_LOGO` in `site/looks.js` to `''` or delete the file, and the backpack is plain. The same goes for the KIT letters in front of the library (`site/places/campus/logo.js`): set `LOGO_STRUCTURE` to `false` in the same file.

@@ -1,11 +1,13 @@
 // The middle of the campus: what the city model does not contain around the Forum and the Mensa.
 // The canopy of the Audimax and its revolving doors, the steel sculpture "Triade", the low concrete
-// walls along the round paths, and the coloured paving. Positions are read from the aerial photo (LGL),
+// walls along the round paths, the KIT letters at the library (logo.js), and the coloured paving. Positions are read from the aerial photo (LGL),
 // heights from open street photos; DATA.md lists them. Two meshes, two draw calls.
 import * as T from 'three';
 import { Builder, hex } from '../../engine/geom.js';
 import { solidMaterial } from '../../engine/shade.js';
 import { groundMaterial } from '../informatikom/ground.js';
+import { LOGO_STRUCTURE } from '../../looks.js';
+import { buildLogo } from './logo.js';
 
 const STEEL = hex('#aeb4b8'), DARK = hex('#54585b'), SLAB = hex('#a3aaad'), UNDER = [0.36, 0.375, 0.38, 0.75], CONCRETE = hex('#b3afa6'), WHITE = hex('#e9eaea'), GLASS = hex('#1c2529');
 
@@ -66,7 +68,7 @@ export const STANDS = [[779, 815, 4, 4, 22], [830, 819, 4, 4, 22], [883, 822, 4,
 
 export function buildCentre(low) {
   const B = new Builder(), posts = [], walls = [];
-  canopy(B, posts); triade(B, posts);
+  canopy(B, posts); triade(B, posts); if (LOGO_STRUCTURE) buildLogo(B, posts, walls);
   for (const [h, w, ...q] of low) {
     const line = []; for (let i = 0; i < q.length; i += 2) line.push([q[i] / 10, q[i + 1] / 10]);
     lowWall(B, line, h / 10, w / 10); for (let i = 1; i < line.length; i++) walls.push([...line[i - 1], ...line[i]]);

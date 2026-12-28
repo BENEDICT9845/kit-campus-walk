@@ -169,6 +169,10 @@ async def main():
         await g.click('#bBike');v=await g.evaluate(BIKE,[137,100,0,[],1]);assert not v['ride'] and not v['view'],v
         # small reactions: birds leave the ground when somebody comes close, and now and then a passer-by waves
         f=await g.evaluate('''()=>{const k=__kit,L=k.world.life,F=L.flock,st=k.walker.st;let t=0,w=0;const up=()=>{t+=1/20;L.update(1/20,t,st);w+=L.waving()};k.walker.teleport(-40,-40,0);for(let i=0;i<3000&&F.state.mode!=='sit';i++)up();const sat=F.state.mode;st.x=F.state.x;st.z=F.state.z+3;up();const then=F.state.mode;for(let i=0;i<120;i++)up();const later=F.state.mode;for(let i=0;i<9000&&!w;i++){const l=L.figures().filter(q=>!q.bike),f=l[(i/100|0)%l.length];if(i%100==0&&f){k.walker.teleport(f.x+4,f.z+3,0);st.bearing=Math.atan2(-4,3);k.walker.place()}up()}return [sat,then,later,w]}''');print('reactions',f);assert f[:2]==['sit','fly'] and f[2]!='fly' and f[3]>0,f
+        # the KIT letters at the library stand in the way like a wall, and can be walked around
+        for x,z,br in((92,102,4.7),(76,103,1.58)):
+            v=await g.evaluate(BIKE,[x,z,br,['KeyW'],150]);await g.evaluate(BIKE,[None,0,0,[],60]);print('letters',v);assert 85<v['x']<87 if x>85 else 82<v['x']<84.5,('walked through the KIT letters',v)
+        f=await g.evaluate("()=>{__kit.set({x:97,z:101.7,bearing:269,pitch:0.05});return __kit.frame(0.1)}");print('letters, drawing load',f);assert f['calls']<=100 and f['triangles']<=250000,f
         # walls: holding "forward" must never end inside InformatiKOM or on the road away from the crossing
         for x,z,br in((137,100,60),(137,100,20),(134,95,270),(134,70,270),(60,72,0),(-20,10,90)):
             await g.evaluate('v=>__kit.set(v)',{'x':x,'z':z,'bearing':br,'pitch':0})

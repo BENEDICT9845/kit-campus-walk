@@ -4,8 +4,10 @@
 // Only figures in view are drawn, the few close ones with a face and finer shapes.
 import * as T from 'three';
 import { rng } from '../../engine/geom.js';
-import { figure, crowd, createGait, newPose, ridePose, bicycle, RIDER, placed, colours, OPTIONS, wave, WAVE } from '../../engine/people.js';
+import { figure, crowd, createGait, newPose, ridePose, sitPose, bicycle, RIDER, placed, colours, OPTIONS, wave, WAVE } from '../../engine/people.js';
 import { createFlock } from './flock.js';
+import { LOGO_STRUCTURE } from '../../looks.js';
+import { GROUP, PHOTOGRAPHER, at } from '../campus/logo.js';
 
 
 // a few kinds of people; every figure of a kind has its own colours
@@ -17,7 +19,9 @@ const KINDS = [
 ];
 const NEAR = 13, SHADOW = 75, CLOSE = 2;                                     // metres: finer figure, shadow; most fine figures per kind
 const BAGS = ['#39404a', '#7c2f36', '#34486b', '#8a7452', '#5c6b4a', '#23262b'];
-const WALKERS = 18, RIDERS = 8;
+const WALKERS = 18, RIDERS = 8, GROUP_SEEN = 60;
+// a phone in the right hand, upright when the arm is held out as in pose()
+const phone = (S) => { const a = 2.25, c = Math.cos(a), s = Math.sin(a); S.tube([-0.075, 0.075].map((k) => ({ c: [-0.238, 0.742 + c * k, 0.02 + s * k], a: 0.037, b: 0.005, v: [0, -s, c], e: 8, j: [2, -1, 2] })), 8, 7); };
 
 export function buildLife(drain, camera) {
   const group = new T.Group(); group.name = 'life'; const r = rng(4711), any = (l) => l[Math.floor(r() * l.length)];
@@ -25,12 +29,12 @@ export function buildLife(drain, camera) {
   let nr = 0;
   const dress = (bare) => { const skin = any([0, 0, 1, 1, 2, 3, 4].map((i) => OPTIONS.skin[i])), tights = any([skin, skin, '#26282e']); return colours({ skin, hairC: any(OPTIONS.hairC.slice(0, 5)), topC: OPTIONS.topC[nr++ * 3 % 8], legC: bare ? tights : any(OPTIONS.legC), bagC: any(BAGS), shoeC: any(['#e9e6de', '#2b2f36', '#8a8f96']) }); };
   const walk = [], ride = [];
-  const kinds = KINDS.map((k) => ({ low: layer(figure(k.look, 0), k.n), fine: layer(figure(k.look, 1), CLOSE), n: k.n }));
+  const kinds = KINDS.map((k) => ({ low: layer(figure(k.look, 0), k.n + 1), fine: layer(figure(k.look, 1), CLOSE), n: k.n }));
   // women and men take turns, so that every group of figures is mixed, also the first ones around InformatiKOM
   for (let i = 0; i < WALKERS; i++) walk.push({ k: kinds[i % 4], C: dress(i % 4 === 0), tall: i % 2 ? 1.02 : 0.96, gait: createGait(i * 0.137), on: false });
   const rider = { body: 'man', hair: 'short', top: 'tshirt', bag: 'none' }, riders = [{ ...rider, body: 'woman', hair: 'long' }, rider].map((l) => ({ low: layer(figure(l, 0, bicycle), RIDERS / 2) }));
   for (let i = 0; i < RIDERS; i++) ride.push({ k: riders[i % 2], C: dress(), tall: i % 2 ? 1 : 0.97, P: newPose(), turn: i, on: false });
-  const shade = layer(figure(KINDS[2].look, -1), WALKERS, true), shadeR = layer(figure(rider, -1, bicycle), RIDERS, true);
+  const shade = layer(figure(KINDS[2].look, -1), WALKERS + GROUP.length + 1, true), shadeR = layer(figure(rider, -1, bicycle), RIDERS, true);
   // fixed ways around the first view: the cycle path, the pavement and both sides of the road
   const fixed = [
     { k: walk, i: 0, x: z => 106.9, z0: -40, z1: 195, sp: 1.35, t: 0.42 }, { k: walk, i: 1, x: z => 105.9, z0: 195, z1: -40, sp: 1.25, t: 0.2 },
@@ -40,6 +44,9 @@ export function buildLife(drain, camera) {
   const free = [];
   for (let i = 3; i < WALKERS; i++) free.push({ k: walk, i, sp: 1.15 + r() * 0.45, side: 0.6 + r() * 0.5, room: 0.9 });
   for (let i = 2; i < RIDERS; i++) free.push({ k: ride, i, sp: 3.6 + r() * 1.2, side: 0.9, room: 1.4, bike: true });
+  // people having their picture taken in front of the KIT letters; they look at the one with the phone
+  const camera2 = layer(figure({ body: 'woman', hair: 'headscarf', top: 'hoodie', bag: 'none' }, 0, phone), 1), [cx, cz] = at(PHOTOGRAPHER.u, PHOTOGRAPHER.d), [lx, lz] = at(0, 0);
+  const posing = !LOGO_STRUCTURE ? [] : [...GROUP, PHOTOGRAPHER].map((p, i) => { const [x, z] = at(p.u, p.d), shoots = p === PHOTOGRAPHER; return { ...p, x, z, h: shoots ? Math.atan2(lx - x, lz - z) : Math.atan2(cx - x, cz - z), k: shoots ? { low: camera2 } : kinds[p.kind], C: dress(p.kind === 0), gait: createGait(0.31 + i * 0.217), shoots }; });
   let G = null, busy = 1, me = null, nextWave = 4;                          // seconds until somebody may wave at the visitor again
   const flock = createFlock(rng(77)); group.add(flock.mesh);
   // birds
@@ -106,7 +113,17 @@ export function buildLife(drain, camera) {
     ball.radius = 1.4; if (!view.intersectsSphere(ball)) return;
     const k = f.k; (k.fine && d < NEAR && k.fine.mesh.count < CLOSE ? k.fine : k.low).put(m, P, f.C);
   }
-  const layers = [...kinds.flatMap((k) => [k.low, k.fine]), ...riders.map((k) => k.low), shade, shadeR];
+  // the group at the KIT letters: breathes, looks around a little, and one of them waves for the picture now and then
+  function pose(f, dt, time) {
+    const cam = camera.position, d = Math.hypot(f.x - cam.x, f.z - cam.z); ball.center.set(f.x, 0.9, f.z); ball.radius = 1.4;
+    if (d > GROUP_SEEN || !view.intersectsSphere(ball)) return;
+    const P = f.gait.go(dt, 0, time);
+    if (f.sit) sitPose(P, f.sit); else if (f.shoots) { P[6] = 1.1; P[8] = 1.15; P[14] = -0.12; P[15] = 0; }
+    if (f.waves) wave(P, time % 19 - 6);
+    const m = placed(f.x, f.z, f.h, f.tall, P); if (!f.sit) shade.put(m, P, f.C);           // the seat hides the shadow of the one who sits
+    (f.k.fine && d < NEAR && f.k.fine.mesh.count < CLOSE ? f.k.fine : f.k.low).put(m, P, f.C);
+  }
+  const layers = [camera2, ...kinds.flatMap((k) => [k.low, k.fine]), ...riders.map((k) => k.low), shade, shadeR];
   function update(dt, time, st) {
     me = st; nextWave -= dt;
     view.setFromProjectionMatrix(vm.multiplyMatrices(camera.projectionMatrix, vm.copy(camera.matrixWorld).invert())); for (const l of layers) l.begin();
@@ -115,6 +132,7 @@ export function buildLife(drain, camera) {
       const z = p.z0 + (p.z1 - p.z0) * p.t, x = p.x(z); put(p.k, p.i, x, z, Math.atan2(p.x(z + dir) - x, dir), 1, p.sp, dt, time);
     }
     free.forEach((f, n) => { if (G && st && n < free.length * busy && wander(f, dt, st)) put(f.k, f.i, f.x, f.z, f.h, (0.94 + (f.i % 4) * 0.03) * Math.max(0.01, f.grow), f.sp, dt, time); });
+    if (st) for (const f of posing) pose(f, dt, time);
     for (const l of layers) l.end();
     birdU.value = time; if (G && st) flock.update(dt, time, st, G);
     for (let i = 0; i < NB; i++) {

@@ -17,3 +17,7 @@ export const LOOKS = [
 // that is not covered by the MIT licence, used here without affiliation. Set this to '' (or delete the file) and
 // the backpack is plain again.
 export const BAG_LOGO = './kit-logo.svg';
+
+// The KIT letters in front of the library, which stand there in reality too, and the people who have their picture
+// taken with them. The same protected mark: set this to false and both are gone.
+export const LOGO_STRUCTURE = true;
