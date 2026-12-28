@@ -236,5 +236,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
  </dl>
 </dialog>
 <script>/* works before the app has loaded */{const a=document.getElementById('about');for(const i of['bInfo','bAbout'])document.getElementById(i).onclick=()=>a.showModal();document.getElementById('aboutX').onclick=()=>a.close();a.onclick=(e)=>{if(e.target===a)a.close()}}</script>
-<script type="module" src="main.js"></script>
+<script>/* a file did not arrive, or the 3D view could not start: say so and offer to try again */
+function loadFailed(why){const d=document,g=d.getElementById('go'),n=d.getElementById('note');d.getElementById('start').classList.add('bad');n.className='';n.textContent=why||'The connection was interrupted while loading. Please try again.';d.getElementById('goT').textContent='Try again';g.disabled=false;g.onclick=()=>location.reload()}</script>
+<script type="module" src="main.js" onerror="loadFailed()"></script>
 </body></html>

@@ -33,8 +33,8 @@ const nextFrame = () => new Promise(r => setTimeout(r, 0));
 
 function fail(e) {
   console.error(e);
-  failed = true; $('start').classList.add('bad'); note.className = '';
-  note.textContent = 'This device could not open the 3D view. Please reload, or try another browser.'; goT.textContent = 'Could not load';
+  failed = true; const net = e instanceof TypeError && /fetch|network|load/i.test(e.message) || e.status;
+  loadFailed(net ? '' : 'This device could not open the 3D view. Please try again, or use another browser.');
 }
 
 // 'eyes' = first person, 'person' = camera behind a walking figure

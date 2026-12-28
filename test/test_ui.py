@@ -24,6 +24,16 @@ START_FITS='''()=>{const R=[...document.querySelectorAll('#start>:not(picture):n
  return R.every(([n,r])=>r.top>=0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight)&&R.every(([n,a],i)=>R.every(([m,b],j)=>j<=i||a.bottom<=b.top+1||b.bottom<=a.top+1||a.right<=b.left+1||b.right<=a.left+1))}'''
 turned=lambda a:lambda s:abs(s['bearing']-a['bearing'])>5
 moved=lambda a:lambda s:math.hypot(s['x']-a['x'],s['z']-a['z'])>0.3
+# a connection that breaks for a moment, one that stays away, and a program file that does not arrive
+async def connection(pw):
+    for what,often,ok in(("nav.json",1,True),("nav.json",99,False),("engine/walk.js",99,False)):
+        n=[0]
+        async def lose(r):
+            n[0]+=1
+            await (r.abort("connectionreset") if n[0]<=often else r.continue_())
+        b=await pw.chromium.launch(executable_path=os.environ.get("CHROME") or None,args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist"]);g=await b.new_page(viewport={"width":360,"height":640});await g.route("**/*"+what,lose)
+        await g.goto(f"http://127.0.0.1:{PORT}/index.html");await g.wait_for_function("!document.getElementById('go').disabled",timeout=120000);t=await g.inner_text("#go");m=await g.inner_text("#note");print("connection",what,often,"asked",n[0],t,"|",m)
+        assert t==("Start walking" if ok else "Try again") and (ok or "interrupted" in m),(what,t,m);await b.close()
 async def main():
     srv=serve();res={}
     async with async_playwright() as pw:
@@ -64,6 +74,7 @@ async def main():
             r['small_text']=await g.evaluate(SMALL)
             r['errors']=[l for l in log if l[0] in('error','pageerror')];res[tag]=r;print(tag,json.dumps(r));assert not r['errors'],r['errors'];assert r['overflow']<=0 and not r['small_text'] and not r['small_sheet'] and not r['small_map']
             await b.close()
+        if 'small' in PARTS:await connection(pw)
         if 'campus' not in PARTS:
             if srv:srv.terminate()
             print('ALL OK');return

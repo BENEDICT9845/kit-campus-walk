@@ -4,10 +4,18 @@ import * as T from 'three';
 export function makeLoader(onProgress) {
   let loaded = 0, total = 0;
   const report = () => onProgress && onProgress(loaded, total);
+  // a phone can lose its connection for a moment: try three times before giving up
   async function get(url, size) {
     total += size || 0; report();
+    for (let n = 0; ; n++) {
+      const before = loaded;
+      try { return await once(url, size); }
+      catch (e) { loaded = before; report(); if (n === 2 || e.status === 404) throw e; await new Promise((r) => setTimeout(r, 800 * (n * 2 + 1))); }
+    }
+  }
+  async function once(url, size) {
     const r = await fetch(url);
-    if (!r.ok) throw new Error(url + ' ' + r.status);
+    if (!r.ok) throw Object.assign(new Error(url + ' ' + r.status), { status: r.status });
     if (!r.body || !r.body.getReader) { const b = await r.blob(); loaded += size || b.size; report(); return b; }
     const rd = r.body.getReader(), parts = []; let got = 0;
     for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; loaded += value.length; report(); }

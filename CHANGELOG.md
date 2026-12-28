@@ -2,6 +2,10 @@
 
 ## Not released yet
 
+- A short loss of connection while loading no longer stops the app: files are asked for again, and if that fails too, a button offers to try again.
+
+## 0.8 (28 December 2026)
+
 - The KIT letters in front of the library, which stand there since December 2025: the teal fan, K, I and T on their grey base, 5.4 m long and 2 m high. A few people have their picture taken with them. `LOGO_STRUCTURE` in `site/looks.js` switches both off.
 
 ## 0.7 (28 December 2026)
