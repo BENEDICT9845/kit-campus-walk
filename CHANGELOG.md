@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 0.6 (28 December 2026)
 
 - Compared with KIT's interactive campus plan: 30.80 added, 01.90 has its full size, the entrance hall belongs to 01.12.
 - 19 more entrances. The signs of the Studentenhaus, Chemie-Turm III and others now stand at the entrance and no longer on another side.
