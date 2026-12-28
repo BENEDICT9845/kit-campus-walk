@@ -15,9 +15,9 @@ export function createAvatar({ scene, camera, walls, crowns, look, logo = '' }) 
   const fade = { value: 1 }, lit = { value: 0 }, person = crowd(figure(look, 1), 1, false, fade, lit), shade = crowd(figure(look, 0), 1, true, fade), body = person.mesh, flat = shade.mesh, gait = createGait();
   const group = new T.Group(); group.name = 'avatar'; group.add(body, flat); group.visible = false; scene.add(group);
   // the bicycle is a figure of its own, built once: getting on and off changes nothing but what is drawn
-  const cycle = crowd(bike(1), 1, false, fade), track = crowd(bike(0), 1, true, fade), BIKE = colours({ skin: '#8a8f96', hairC: '#c03a2e', topC: '#8a8f96', legC: '#8a8f96', bagC: '#b23a30', shoeC: '#7a5136' });
+  const there = { value: 0 }, cycle = crowd(bike(1), 1, false, there), track = crowd(bike(0), 1, true, there), BIKE = colours({ skin: '#8a8f96', hairC: '#c03a2e', topC: '#8a8f96', legC: '#8a8f96', bagC: '#b23a30', shoeC: '#7a5136' });
   const P2 = newPose(); let crank = 0, far = 1; group.add(cycle.mesh, track.mesh);
-  const s = { on: false, close: false, dist: DIST, want: DIST, face: null, fade: 1, show: null }; let C = colours(look), time = 0;
+  const s = { on: false, close: false, dist: DIST, want: DIST, face: null, fade: 1, show: null, mount: 0 }; let C = colours(look), time = 0;
 
   // the picture on the front pocket, printed on the cloth; drawn only once its file has arrived. No file, no picture.
   let badge = null;
@@ -71,27 +71,34 @@ export function createAvatar({ scene, camera, walls, crowns, look, logo = '' }) 
   }
 
   // riding: feet turn the pedals while speeding up or keeping pace, rest while rolling; standing, one foot is on the ground
-  function ride(st, dt, v, see) {
+  function riding(st, dt, v, see) {
     if (st.pedal) crank += dt * Math.min(8, Math.max(2.5, v * 1.15));
     const k = Math.max(0, Math.min(1, 1 - (v - 0.2) / 1.2)); ridePose(P2, crank, { ...RIDER, sit: RIDER.sit - 0.035 * k });
     P2[1] += (0.10 - P2[1]) * k; P2[3] += (0.06 - P2[3]) * k; P2[5] += (-0.30 - P2[5]) * k;
     P2[14] = -Math.max(-0.7, Math.min(0.7, Math.abs(see) < 2 ? see : 0)); P2[15] = P2[11] * 0.9 + Math.max(-0.3, Math.min(0.3, st.pitch * 0.5)); P2[17] = st.lean - 0.11 * k;
-    fade.value = s.fade; lit.value = 0;
-    const m = placed(st.x, st.z, Math.PI - s.face, 1, P2); for (const [c, C2] of [[person, C], [shade, C], [cycle, BIKE], [track, BIKE]]) { c.begin(); if (s.fade > 0) c.put(m, P2, C2); c.end(); }
-    sew(m, P2);
+    return P2;
   }
+  const walking = (st, dt, v, turn, see) => gait.go(dt, v, time, { turn: -turn, look: s.show ? -Math.max(-0.5, Math.min(0.5, wrap(see + Math.PI))) * 0.7 : v > 0.15 || Math.abs(see) < 1.6 ? -Math.max(-0.9, Math.min(0.9, see)) : 0, up: s.show ? 0 : Math.max(-0.3, Math.min(0.4, st.pitch * 0.6)) });
+  // s.mount: 0 on foot, 1 on the bicycle. In between, for half a second, the walking pose turns into the riding one with a
+  // small jump, while the bicycle rolls in from behind. Only the picture takes that time; speed and steering change at once.
+  const P3 = newPose(), MOUNT = 0.5;
   function draw(st, dt, v, turn) {
-    const see = wrap(st.bearing - s.face); if (st.ride && !s.show) { ride(st, dt, v, see); return; }
-    cycle.mesh.visible = track.mesh.visible = false; const P = gait.go(dt, v, time, { turn: -turn, look: s.show ? -Math.max(-0.5, Math.min(0.5, wrap(see + Math.PI))) * 0.7 : v > 0.15 || Math.abs(see) < 1.6 ? -Math.max(-0.9, Math.min(0.9, see)) : 0, up: s.show ? 0 : Math.max(-0.3, Math.min(0.4, st.pitch * 0.6)) });
-    fade.value = s.fade; lit.value = s.show ? 1.1 : 0; body.visible = flat.visible = s.fade > 0;
-    const m = placed(st.x, st.z, Math.PI - s.face, 1, P); for (const c of [person, shade]) { c.begin(); c.put(m, P, C); c.end(); } sew(m, P); if (!(s.fade > 0)) body.visible = flat.visible = false;
+    const on = st.ride && !s.show, see = wrap(st.bearing - s.face), q = s.mount, k = q * q * (3 - 2 * q);
+    s.mount = s.show ? 0 : on ? Math.min(1, q + dt / MOUNT) : Math.max(0, q - dt / MOUNT);
+    let P = k < 1 ? walking(st, dt, v, turn, see) : null; const R = k > 0 || on ? riding(st, dt, v, see) : null;
+    if (k > 0) { if (k < 1) { for (let i = 0; i < P3.length; i++) P3[i] = P[i] + (R[i] - P[i]) * k; P3[10] += Math.sin(q * Math.PI) * 0.10; P = P3; } else P = R; }
+    fade.value = s.fade; lit.value = s.show ? 1.1 : 0; there.value = s.fade * Math.min(1, k * 1.6);
+    const m = placed(st.x, st.z, Math.PI - s.face, 1, P), seen = s.fade > 0;
+    for (const c of [person, shade]) { c.begin(); if (seen) c.put(m, P, C); c.end(); } sew(m, P);
+    const back = (1 - k) * 0.7, m2 = back ? Mt.copy(m).setPosition(st.x - Math.sin(s.face) * back, 0, st.z + Math.cos(s.face) * back) : m;
+    for (const c of [cycle, track]) { c.begin(); if (there.value > 0) c.put(m2, P, BIKE); c.end(); }
   }
 
   // places the camera for the walker state st; dt = 0 snaps
   function rig(st, dt) {
     const v = Math.hypot(st.vx, st.vz); let turn = 0; time += dt;
     if (s.face === null || (dt === 0 && !s.show)) s.face = st.bearing;
-    if (st.ride && !s.show) s.face = st.h; else if (v > 0.15 && !s.show) { const d = wrap(Math.atan2(st.vx, -st.vz) - s.face), k = d * (dt ? 1 - Math.exp(-dt * 8) : 1); s.face += k; if (dt) turn = Math.max(-1, Math.min(1, k / dt * 0.35)); }
+    if (st.ride && !s.show) s.face += wrap(st.h - s.face) * (dt && s.mount < 1 ? Math.min(1, dt * 14) : 1); else if (v > 0.15 && !s.show) { const d = wrap(Math.atan2(st.vx, -st.vz) - s.face), k = d * (dt ? 1 - Math.exp(-dt * 8) : 1); s.face += k; if (dt) turn = Math.max(-1, Math.min(1, k / dt * 0.35)); }
     if (s.show) {
       const w = innerWidth, h = innerHeight, tall = w < 760 && h > w, half = Math.tan(camera.fov * Math.PI / 360), D = 0.98 / (half * (tall ? 0.60 : 0.86)), fx = Math.sin(st.bearing), fz = -Math.cos(st.bearing);
       const t = clear(st.x, st.z, -fx, -fz, D, 1.2, 0), d = Math.max(1.3, D * t), p = Math.max(-0.35, Math.min(0.12, st.pitch - 0.05));
@@ -111,5 +118,7 @@ export function createAvatar({ scene, camera, walls, crowns, look, logo = '' }) 
     const d = Math.hypot(len, dy) * q; s.fade = Math.max(0, Math.min(1, (d - NEAR_HIDE) / (NEAR_FULL - NEAR_HIDE)));
     draw(st, dt, v, turn);
   }
-  return { s, rig, group, body, flat, wear, show, get look() { return look; }, set(on) { s.on = on; group.visible = on; s.face = null; } };
+  return { s, rig, group, body, flat, wear, show, get look() { return look; }, set(on) { s.on = on; group.visible = on; s.face = null; },
+    // a view that opens shows the bicycle as it is now; getting on or off starts the movement
+    mount(k) { s.mount = k; } };
 }

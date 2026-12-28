@@ -189,7 +189,7 @@ export function createWalker({ canvas, camera, stickEl, start, region, colliders
   return {
     st, step, place,
     setWalls(segs) { grid = segmentGrid(segs); },
-    ride(on) { st.ride = on; st.go = null; st.h = st.bearing; roll = st.speed; st.lean = 0; if (!on) { st.vx *= 0.3; st.vz *= 0.3; } },
+    ride(on) { st.ride = on; st.go = null; st.h = st.speed > 0.5 ? Math.atan2(st.vx, -st.vz) : st.bearing; roll = st.speed; st.lean = 0; },      // goes on in the direction of movement
     setFov(v) { fov0 = v; },
     setRig(f) { rig = f; place(); }, near: (x, z) => grid.at(x, z).map((i) => grid.segs[i]),
     teleport(x, z, bearing) { manual(); st.x = x; st.z = z; st.vx = st.vz = roll = st.lean = 0; st.go = null; if (bearing !== undefined) st.bearing = bearing; st.h = st.bearing; st.pitch = 0.02; place(); },
