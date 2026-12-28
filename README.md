@@ -4,7 +4,7 @@ Pick a building, see the way, and walk it in 3D before you go. Runs in a phone b
 
 **Try it: https://kit-walk.netlify.app**
 
-You can help without writing code: confirm a door, send your own photo or short video, or suggest a use. See [CONTRIBUTING.md](CONTRIBUTING.md).
+You can help without writing code: [say where a door is](https://github.com/BENEDICT9845/kit-campus-walk/issues/new?template=door.yml), [send your own photo or short video](https://github.com/BENEDICT9845/kit-campus-walk/issues/new?template=photo.yml) or [suggest a use](https://github.com/BENEDICT9845/kit-campus-walk/issues/new?template=idea.yml). [CONTRIBUTING.md](CONTRIBUTING.md) explains each step.
 
 Unofficial student project. Not affiliated with KIT. No KIT logo is used.
 
@@ -20,9 +20,9 @@ Unofficial student project. Not affiliated with KIT. No KIT logo is used.
 - **Free walking**: lawns, squares and roads are open, not only paths. Where a building or the edge of the campus stops you, the app says what it is and arrows on the ground and on the small map show the open way.
 - **Own eyes or walking person**: a button shows you as a person with the camera behind. The last steps to a door are always seen through your own eyes, so nothing hides it. You can choose between six looks; the choice stays on your device.
 - **Bicycle**: a button (or B on a keyboard) puts you on a bike, faster than running. It slows down in front of your destination.
-- **Campus life**: a few people walk and cycle around you, and birds fly over.
+- **Campus life**: a few people walk and cycle around you, now and then somebody waves, and pigeons fly off when you come close.
 
-## Status (27 December 2026)
+## Status (28 December 2026)
 
 | Part | State |
 |---|---|
@@ -31,10 +31,11 @@ Unofficial student project. Not affiliated with KIT. No KIT logo is used.
 | Routes | 3,408 routes from 24 buildings to all 142 are tested; none enters a building |
 | Walkable ground | 62 hectares inside the campus outline |
 | Detailed 3D | InformatiKOM forecourt; the route InformatiKOM → Audimax in simpler detail |
-| Rest of campus | Correct shapes and paths, plain fronts. 680 buildings along the paths are drawn: 617 from the city's 3D model, 63 as plain blocks from the map outline with estimated height. About 300 surrounding buildings as plain blocks |
+| Building fronts | 102 of the 142 numbered buildings follow open photos or map entries (colours, storeys, kind of windows). 38 have no open source yet and stay plain on purpose: here your photos help most |
+| Surroundings | About 600 houses beyond the campus edge with real heights and roofs, streets, woods and the palace |
 | Campus elements | 565 lamps, 126 benches, 98 bins, 77 bike stands with about 900 parked bikes, picnic tables and flag poles, each where OpenStreetMap has it |
 | Edges | Both junctions on the Adenauerring checked against open street photos (footbridge, Durlacher Tor) |
-| Size | 1.9 MB in total, 0.9 MB until the first view, at most 72 draw calls and 203,000 triangles in the tests |
+| Size | 2.0 MB in total, 0.9 MB until the first view, at most 83 draw calls and 237,000 triangles in the heaviest views found |
 | Tested | Simulated phone only. Not yet on real phones or inside Instagram/LinkedIn |
 
 ## Folder layout
@@ -66,7 +67,8 @@ test/                 automatic browser tests
 Any static file server works:
 
 ```
-cd site && python3 -m http.server 8000
+git clone https://github.com/BENEDICT9845/kit-campus-walk.git
+cd kit-campus-walk/site && python3 -m http.server 8000
 ```
 
 Open `http://localhost:8000`. Add `#to=30.95` to open with a destination, or `#from=01.13&to=30.21` for a full route.

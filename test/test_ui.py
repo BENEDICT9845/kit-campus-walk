@@ -11,7 +11,7 @@ async def main():
         for W,H,mob,dpr in((390,844,True,2),(360,640,True,2),(1280,800,False,1)):
             log=[];b,c,g,log=await open_page(pw,W,H,mobile=mob,dpr=dpr,debug=False,log=log);tag=f'{W}x{H}'
             await g.wait_for_timeout(400);await g.screenshot(path=f'{OUT}start_{tag}.jpg',type='jpeg',quality=85)
-            txt=await g.inner_text('#start');assert 'find your building' in txt and 'not affiliated with KIT' in txt and 'OpenStreetMap' in txt and 'Stadt Karlsruhe' in txt and 'LGL-BW' in txt
+            txt=await g.inner_text('#start');assert 'find your building' in txt and 'not affiliated with KIT' in txt and 'OpenStreetMap' in txt and 'Stadt Karlsruhe' in txt and 'LGL-BW' in txt and 'Open source' in txt
             await g.wait_for_function("!document.getElementById('go').disabled",timeout=240000)
             await g.click('#go');await g.wait_for_timeout(2500)
             s0=await g.evaluate('__state()');r={'start':s0}

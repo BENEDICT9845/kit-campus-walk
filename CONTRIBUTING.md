@@ -2,15 +2,15 @@
 
 The goal: a student types a building or room and finds the right door the first time. Anything that makes that more true is welcome. Most of it needs no code.
 
-All you need is a free GitHub account. Open the **Issues** tab, choose **New issue**, and pick a form:
+All you need is a free GitHub account. Pick a form (or open the **Issues** tab and choose **New issue**):
 
 | I want to … | Form | Time |
 |---|---|---|
-| say where a door is | I know a door | 2 minutes |
-| send a photo or a short video | My photo or video | 5 minutes |
-| suggest a use, a game or a feature | An idea | 5 minutes |
-| report a wrong place, or a spot where I got stuck | Something on the map is wrong | 2 minutes |
-| report that it is slow on my phone | Slow or broken on my device | 2 minutes |
+| say where a door is | [I know a door](https://github.com/BENEDICT9845/kit-campus-walk/issues/new?template=door.yml) | 2 minutes |
+| send a photo or a short video | [My photo or video](https://github.com/BENEDICT9845/kit-campus-walk/issues/new?template=photo.yml) | 5 minutes |
+| suggest a use, a game or a feature | [An idea](https://github.com/BENEDICT9845/kit-campus-walk/issues/new?template=idea.yml) | 5 minutes |
+| report a wrong place, or a spot where I got stuck | [Something on the map is wrong](https://github.com/BENEDICT9845/kit-campus-walk/issues/new?template=wrong-place.yml) | 2 minutes |
+| report that it is slow on my phone | [Slow or broken on my device](https://github.com/BENEDICT9845/kit-campus-walk/issues/new?template=slow.yml) | 2 minutes |
 
 ## Send your own photos or videos
 
@@ -20,7 +20,7 @@ They are used to draw a building front, or to find its door. They are looked at 
 2. **Take 3 photos** from places that are open to everyone: the main door from about 4 m away, the whole front straight on, and one from further away that shows what stands next to it. In daylight, phone held level.
    **Or take one video** of 10 to 20 seconds: walk slowly along the front and stop at the door.
 3. **Check them.** No faces and no number plates. If someone is in the picture, take it again or crop it.
-4. **Open the form "My photo or video"**, write the building number, and drag the files into the box. Each file can be up to 10 MB. Photos: JPG or PNG. Videos: MP4, MOV or WebM.
+4. **Open the form ["My photo or video"](https://github.com/BENEDICT9845/kit-campus-walk/issues/new?template=photo.yml)**, write the building number, and drag the files into the box. Each file can be up to 10 MB. Photos: JPG or PNG. Videos: MP4, MOV or WebM.
 5. **Tick the two boxes**: you took them yourself, and you share them under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), which means others may use them if they name you. Tell us the name or handle to credit.
 
 Issues are public. Phone photos can contain the place and time they were taken, so remove that first if you do not want to share it (a screenshot of the photo is enough).
@@ -31,8 +31,8 @@ Please do not send pictures from Google Maps, Street View, KIT's website or othe
 
 The campus, the walking and the routes are a base that other things can be built on. For example a first-week tour, a hunt for ten landmarks, step-free routes, or the way to a certain lecture before it starts.
 
-1. Look through the existing ideas (issues with the label `idea`). If yours is there, add a thumbs up or a comment.
-2. If not, open the form **"An idea"** and answer three questions: who is it for, what do they do step by step, and what would they need that is not there yet.
+1. Look through the existing ideas ([issues with the label `idea`](https://github.com/BENEDICT9845/kit-campus-walk/labels/idea)). If yours is there, add a thumbs up or a comment.
+2. If not, open the form **["An idea"](https://github.com/BENEDICT9845/kit-campus-walk/issues/new?template=idea.yml)** and answer three questions: who is it for, what do they do step by step, and what would they need that is not there yet.
 3. Say whether you want to build it, help with it, or leave it to others. All three are fine.
 
 Ideas that keep the app fast on phones and need no account or personal data are the easiest to add.
