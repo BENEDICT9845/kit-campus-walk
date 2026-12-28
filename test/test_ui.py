@@ -1,14 +1,26 @@
 # Interface and behaviour tests in headless Chromium (software GL). Run from the project folder: python3 test/test_ui.py
+# One part only, for example to run parts side by side (each with its own KIT_PORT): python3 test/test_ui.py phone | small | laptop | campus
 import asyncio,sys,json,math,os
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'tools'))
 from kit import *
 from playwright.async_api import async_playwright
 OUT=ROOT+'/shots/';os.makedirs(OUT,exist_ok=True)
 SMALL="[...document.querySelectorAll('body *')].filter(e=>e.offsetParent&&e.childNodes.length&&[...e.childNodes].some(n=>n.nodeType==3&&n.nodeValue.trim())&&parseFloat(getComputedStyle(e).fontSize)<13).map(e=>e.id||e.className||e.tagName)"
+SIZES=dict(phone=(390,844,True,2),small=(360,640,True,2),laptop=(1280,800,False,1));PARTS=sys.argv[1:] or [*SIZES,'campus']
+assert all(p in SIZES or p=='campus' for p in PARTS),'parts: phone small laptop campus'
+async def until(g,test,why,secs=90):
+    # a slow computer draws few pictures, so wait for what should happen instead of for a fixed time
+    for _ in range(secs*4):
+        s=await g.evaluate('__state()')
+        if test(s):return s
+        await g.wait_for_timeout(250)
+    raise AssertionError(why)
+turned=lambda a:lambda s:abs(s['bearing']-a['bearing'])>5
+moved=lambda a:lambda s:math.hypot(s['x']-a['x'],s['z']-a['z'])>0.3
 async def main():
     srv=serve();res={}
     async with async_playwright() as pw:
-        for W,H,mob,dpr in((390,844,True,2),(360,640,True,2),(1280,800,False,1)):
+        for W,H,mob,dpr in[SIZES[p] for p in PARTS if p in SIZES]:
             log=[];b,c,g,log=await open_page(pw,W,H,mobile=mob,dpr=dpr,debug=False,log=log);tag=f'{W}x{H}'
             await g.wait_for_timeout(400);await g.screenshot(path=f'{OUT}start_{tag}.jpg',type='jpeg',quality=85)
             txt=await g.inner_text('#start');assert 'find your building' in txt and 'not affiliated with KIT' in txt and 'OpenStreetMap' in txt and 'Stadt Karlsruhe' in txt and 'LGL-BW' in txt and 'Open source' in txt
@@ -20,20 +32,20 @@ async def main():
                 cd=await c.new_cdp_session(g);T=lambda t,pts:cd.send('Input.dispatchTouchEvent',{'type':t,'touchPoints':[{'x':x,'y':y,'id':i} for i,(x,y) in enumerate(pts)]})
                 await T('touchStart',[(W*0.6,H*0.4)])
                 for i in range(1,9):await T('touchMove',[(W*0.6-i*12,H*0.4+i*3)]);await g.wait_for_timeout(60)
-                await T('touchEnd',[]);await g.wait_for_timeout(900);s1=await g.evaluate('__state()');r['look']=s1;assert abs(s1['bearing']-s0['bearing'])>5,'look did not turn'
+                await T('touchEnd',[]);await g.wait_for_timeout(900);s1=await until(g,turned(s0),'look did not turn');r['look']=s1
                 await T('touchStart',[(70,H*0.8)]);await T('touchMove',[(70,H*0.8-25)]);await T('touchMove',[(70,H*0.8-48)]);await g.wait_for_timeout(300)
-                r['stick']=await g.evaluate("getComputedStyle(document.getElementById('stick')).display");await g.wait_for_timeout(5000)
-                await T('touchEnd',[]);s2=await g.evaluate('__state()');r['walk']=s2;assert math.hypot(s2['x']-s1['x'],s2['z']-s1['z'])>0.3,'stick did not walk'
+                r['stick']=await g.evaluate("getComputedStyle(document.getElementById('stick')).display")
+                s2=await until(g,moved(s1),'stick did not walk');await T('touchEnd',[]);r['walk']=s2
             else:
                 await g.mouse.move(700,400);await g.mouse.down();await g.mouse.move(520,430,steps=6);await g.mouse.up();await g.wait_for_timeout(800)
-                s1=await g.evaluate('__state()');assert abs(s1['bearing']-s0['bearing'])>5
-                await g.keyboard.down('KeyW');await g.wait_for_timeout(5000);await g.keyboard.up('KeyW');s2=await g.evaluate('__state()');r['keys']=s2;assert math.hypot(s2['x']-s1['x'],s2['z']-s1['z'])>0.3
+                s1=await until(g,turned(s0),'look did not turn')
+                await g.keyboard.down('KeyW');s2=await until(g,moved(s1),'the keys did not walk');await g.keyboard.up('KeyW');r['keys']=s2
                 await g.set_viewport_size({'width':900,'height':700});await g.wait_for_timeout(1500)
             # search -> route
             await g.click('#qTo');await g.wait_for_timeout(600);r['rows']=await g.evaluate("document.querySelectorAll('#res .row').length");assert r['rows']>100
             r['small_sheet']=await g.evaluate(SMALL);await g.screenshot(path=f'{OUT}search_{tag}.jpg',type='jpeg',quality=85)
             await g.fill('#qi','3095');await g.wait_for_timeout(500);first=await g.inner_text('#res .row');assert 'Audimax' in first,first
-            await g.click('#res .row');await g.wait_for_timeout(2500)
+            await g.click('#res .row');await g.wait_for_function("/ m/.test(document.getElementById('eta').innerText)",timeout=90000);await g.wait_for_timeout(1500)
             r['turn']=(await g.inner_text('#turn')).replace('\n',' | ');r['eta']=(await g.inner_text('#eta')).replace('\n',' | ');assert ' m' in r['eta'] and 'Audimax' in r['eta']
             await g.screenshot(path=f'{OUT}route_{tag}.jpg',type='jpeg',quality=85)
             await g.click('#mini');await g.wait_for_timeout(1200);r['steps']=await g.evaluate("document.querySelectorAll('#steps li').length");assert r['steps']>=3
@@ -42,6 +54,9 @@ async def main():
             r['small_text']=await g.evaluate(SMALL)
             r['errors']=[l for l in log if l[0] in('error','pageerror')];res[tag]=r;print(tag,json.dumps(r));assert not r['errors'],r['errors'];assert r['overflow']<=0 and not r['small_text'] and not r['small_sheet'] and not r['small_map']
             await b.close()
+        if 'campus' not in PARTS:
+            if srv:srv.terminate()
+            print('ALL OK');return
         # ---- with the loop stopped: exact checks
         b,c,g,log=await open_page(pw,390,844,mobile=True,dpr=1)
         wide=await g.evaluate('__kit.wide()');print('wide',wide);assert wide and wide['trees']>1000

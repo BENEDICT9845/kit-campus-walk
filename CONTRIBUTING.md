@@ -39,7 +39,13 @@ Ideas that keep the app fast on phones and need no account or personal data are 
 
 ## Correct the data yourself
 
-These files are plain text. You can edit them on the GitHub website with the pencil button, which also opens a pull request for you. No rebuild is needed.
+These files are plain text, and no rebuild is needed. You can do it all on the GitHub website:
+
+1. Open the file for editing: [doors](https://github.com/BENEDICT9845/kit-campus-walk/edit/main/site/data/doors.json), [lecture halls](https://github.com/BENEDICT9845/kit-campus-walk/edit/main/site/data/halls.json) or [looks](https://github.com/BENEDICT9845/kit-campus-walk/edit/main/site/looks.js). GitHub offers to make your own copy of the project ("fork"). Say yes.
+2. Change the line and press **Commit changes**, then **Propose changes**.
+3. Press **Create pull request** and say how you know it is right.
+
+Nothing can break: your change goes live only after it was checked.
 
 ### A door: `site/data/doors.json`
 
@@ -63,12 +69,20 @@ Building number, then the names students actually use. They become search words.
 
 A check runs on every pull request and tells you if a comma is missing or a point lies inside a building or outside the campus.
 
+## What happens to your pull request
+
+1. Automatic tests run: the data files, the download size, every route, three screen sizes and how smooth it is. For new contributors the maintainer starts them by hand, so this can take a day or two.
+2. The maintainer reads the change and may ask something. Every change needs their approval; nobody else can change the main version.
+3. After the merge it goes live with the next update of the website. Updates are collected, so that can take a while.
+
 ## Code
+
+Fork the project, make a branch, change it, and open a pull request against `main`. Small ones are easiest to say yes to. For something big, open [an idea](https://github.com/BENEDICT9845/kit-campus-walk/issues/new?template=idea.yml) first.
 
 - No build step and nothing to install: plain ES modules under `site/`. Start with `cd site && python3 -m http.server 8000`.
 - One draw call per kind of thing. Everything shares the light and shadow code in `engine/shade.js`.
 - Most building fronts are one line in `data/campus_fronts.json`: wall colour, kind of windows, storeys, roof. Change it, run `python3 tools/campus_fronts.py && python3 tools/sizes.py`, and look. Please name the photo or map entry in "source". A few special fronts are small blocks in `site/places/informatikom/city.js` (search for "Audimax"). Hand-built parts live in their own file, like `site/places/campus/centre.js`.
-- Before you send a change, run `python3 tools/check_data.py` and `python3 test/test_ui.py`. The limits in README.md must still pass.
+- Before you send a change, run `python3 tools/check_data.py` and `python3 test/test_ui.py` (install once: `pip install playwright numpy && playwright install chromium`). The tests also run on your pull request, so sending it without them is fine. The limits in README.md must still pass.
 - Spread work over frames. If something has to be built, sorted or uploaded while the visitor walks, do a small piece per frame, and check it with `python3 tools/smooth.py`.
 - If a change can affect speed, say which phone you tried it on. The small grey line at the bottom left shows frames per second and loading time.
 

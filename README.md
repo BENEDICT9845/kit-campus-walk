@@ -94,11 +94,11 @@ Everything else is only needed when buildings or paths change. Needs Python 3 an
 
 ```
 python3 tools/check_data.py     # a second; no installs. Doors, halls and download size
-python3 test/test_ui.py         # a few minutes; needs: pip install playwright && playwright install chromium
+python3 test/test_ui.py         # a few minutes; needs: pip install playwright numpy && playwright install chromium
 python3 tools/smooth.py        # half a minute; how even the frames are while running and in a route preview
 ```
 
-The browser test checks three screen sizes, search, routes to every building on foot, that no route enters a building, the way out if you end up inside one, the preview walk, the campus edge, and the drawing load. Both run by themselves on every pull request.
+The browser test checks three screen sizes, search, routes to every building on foot, that no route enters a building, the way out if you end up inside one, the preview walk, the campus edge, and the drawing load. All three run by themselves on every pull request. Parts can run side by side: `phone`, `small`, `laptop` and `campus` after `test/test_ui.py`, each with its own `KIT_PORT`.
 
 ## Limits we hold ourselves to
 

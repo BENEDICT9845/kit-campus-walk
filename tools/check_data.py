@@ -1,5 +1,5 @@
 # Checks the files people edit by hand and the download size. Needs only Python: python3 tools/check_data.py
-import base64, gzip, json, math, os, re, struct, sys
+import base64, gzip, hashlib, json, math, os, re, struct, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, 'site')
 errors, notes = [], []
@@ -96,6 +96,22 @@ for folder, _, files in os.walk(SITE):
 print(f'download: {total / 1e6:.2f} MB in total, {first / 1e6:.2f} MB until the first view')
 if total > 2.4e6 or first > 1.2e6:
     errors.append('too large for phones: the limits are 2.4 MB in total and 1.2 MB until the first view')
+
+# everything comes from the site itself: no scripts, pictures or trackers from elsewhere, and three.js as released (npm three@0.180.0)
+KNOWN = {'www.w3.org', 'creativecommons.org', 'github.com', 'www.govdata.de', 'www.openstreetmap.org'}      # only links to click
+THREE = {'three.core.min.js': '61ba0df005b05991361d040d8ff670e1aadfd0ce7aeebd1fdb0725957a8957de',
+         'three.module.min.js': 'e2b5ee6bccd38fd6d8a2428546b83c5f2426d84b152ef82be8055556e3b40eb6'}
+for folder, _, files in os.walk(SITE):
+    for f in files:
+        p = os.path.join(folder, f)
+        name = os.path.relpath(p, ROOT)
+        if f in THREE:
+            if hashlib.sha256(open(p, 'rb').read()).hexdigest() != THREE[f]:
+                errors.append(f'{name}: not the released three.js')
+        elif f.endswith(('.js', '.html', '.json', '.css', '.svg')):
+            hosts = set(re.findall(r'(?:https?|wss?):(?:\\?/){2}([\w.-]+)', open(p, encoding='utf8').read()))
+            for h in sorted(hosts - KNOWN):
+                errors.append(f'{name}: new web address {h}. The site loads nothing from other hosts; if it is only a link to click, add it to KNOWN in tools/check_data.py')
 kinds = {}
 for i, d in dest.items():
     o = (doors or {}).get('doors', {}).get(i)
