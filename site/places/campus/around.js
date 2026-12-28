@@ -163,15 +163,15 @@ async function treePictures(gl, species, mats, tints) {
     const y0 = bush ? 1.2 : 0, y1 = 10.6, half = R * 1.22;
     for (let i = 0; i < SIDES; i++) {
       await nextFrame();
-      const cam0 = U.uCam.value.clone(), m0 = U.uShM0.value.clone(), m1 = U.uShM1.value.clone(), fog = U.uFogK.value, alpha = gl.getClearAlpha(), prev = gl.getRenderTarget(), auto = gl.autoClear; gl.getClearColor(clear);
-      U.uShM0.value.makeScale(0, 0, 0); U.uShM1.value.makeScale(0, 0, 0); U.uFogK.value = 0;                  // no shadows and no haze in the pictures
+      const cam0 = U.uCam.value.clone(), m0 = U.uShM0.value.clone(), m1 = U.uShM1.value.clone(), fog = U.uFogK.value, fade = U.uShF.value.y, alpha = gl.getClearAlpha(), prev = gl.getRenderTarget(), auto = gl.autoClear; gl.getClearColor(clear);
+      U.uShM0.value.makeScale(0, 0, 0); U.uShM1.value.makeScale(0, 0, 0); U.uFogK.value = 0; U.uShF.value.y = 1;                  // no shadows and no haze in the pictures
       gl.setRenderTarget(rt); gl.setClearColor(0x2c3a16, 0); if (first) gl.clear(); first = false; gl.autoClear = false;
       const a = i / SIDES * 2 * Math.PI, c = new T.OrthographicCamera(-half, half, y1 - (y0 + y1) / 2, y0 - (y0 + y1) / 2, 1, 80);
       c.position.set(Math.sin(a) * 40, (y0 + y1) / 2, Math.cos(a) * 40); c.lookAt(0, (y0 + y1) / 2, 0); c.updateMatrixWorld(true); U.uCam.value.copy(c.position);
       rt.texture.generateMipmaps = row === ROWS.length - 1 && i === SIDES - 1;                               // smaller versions, once the last picture is in
       rt.viewport.set(i * CELL, row * CELL, CELL, CELL); gl.setRenderTarget(rt); gl.render(s, c);
       gl.setRenderTarget(prev); gl.setClearColor(clear, alpha); gl.autoClear = auto;
-      U.uCam.value.copy(cam0); U.uShM0.value.copy(m0); U.uShM1.value.copy(m1); U.uFogK.value = fog;
+      U.uCam.value.copy(cam0); U.uShM0.value.copy(m0); U.uShM1.value.copy(m1); U.uFogK.value = fog; U.uShF.value.y = fade;
     }
     geo.dispose();
   }

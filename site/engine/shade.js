@@ -19,6 +19,7 @@ export const U = {
   uShown: { value: 1 },                                           // below 1: still coming out of the haze (parts that load later bring their own)
   uSh0: { value: null }, uSh1: { value: null },
   uShM0: { value: new T.Matrix4() }, uShM1: { value: new T.Matrix4() },
+  uShP: { value: null }, uShPM: { value: new T.Matrix4() }, uShF: { value: new T.Vector2(0, 1) },              // the map that was just replaced, while it fades out
   uEnv: { value: null }, uEnvP: { value: new T.Vector3() },
   uNoise: { value: null },
   uAround: { value: null }, uAroundBox: { value: new T.Vector4(-1e5, -1e5, 0, 0) },              // coarser photo of the surroundings, same kind of rectangle
@@ -29,35 +30,33 @@ export const U = {
 export const GL_COMMON = /* glsl */`
 uniform vec3 uSun,uSunC,uSkyC,uGndC,uFogC,uZen,uHor,uCam;
 uniform float uFogK,uTime,uShown;
-uniform highp sampler2DShadow uSh0,uSh1;
-uniform mat4 uShM0,uShM1;
+uniform highp sampler2DShadow uSh0,uSh1,uShP;
+uniform mat4 uShM0,uShM1,uShPM;uniform vec2 uShF;
 uniform sampler2D uNoise;
 float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 vec3 lin(vec3 c){return c*c*(c*0.305+0.695);}                 // cheap sRGB -> linear
-// baked sun shadow: a near and a far static depth map, hardware 2x2 comparison
-float shadow(vec3 p,vec3 n){
-  vec3 q=p+n*0.05+uSun*0.03;
-  vec3 a=(uShM0*vec4(q,1.)).xyz;
-  if(a.x>0.004&&a.x<0.996&&a.y>0.004&&a.y<0.996&&a.z<1.) return texture(uSh0,vec3(a.xy,a.z-0.00028));
-  a=(uShM1*vec4(q+n*0.25,1.)).xyz;
-  if(a.x>0.&&a.x<1.&&a.y>0.&&a.y<1.&&a.z<1.) return texture(uSh1,vec3(a.xy,a.z-0.0011));
-  return 1.;
-}
+// baked sun shadow: a near and a far static depth map, hardware 2x2 comparison. When one of them is replaced, the old
+// one (uShP) stays for a moment and the two are blended: uShF.x says which, uShF.y runs from 0 to 1.
+float tap(highp sampler2DShadow s,vec3 a){return texture(s,a);}
 // softer 4-tap version for the ground, where shadow edges are seen close up
-float shadowSoft(vec3 p){
-  vec3 q=p+vec3(0.,0.05,0.)+uSun*0.03;
-  vec3 a=(uShM0*vec4(q,1.)).xyz;
-  if(a.x>0.004&&a.x<0.996&&a.y>0.004&&a.y<0.996&&a.z<1.){
-    float z=a.z-0.00028;const float o=0.00042;
-    return 0.25*(texture(uSh0,vec3(a.xy+vec2(-o,-o*0.4),z))+texture(uSh0,vec3(a.xy+vec2(o*0.4,-o),z))+texture(uSh0,vec3(a.xy+vec2(o,o*0.4),z))+texture(uSh0,vec3(a.xy+vec2(-o*0.4,o),z)));
-  }
-  a=(uShM1*vec4(q+vec3(0.,0.25,0.),1.)).xyz;
-  if(a.x>0.&&a.x<1.&&a.y>0.&&a.y<1.&&a.z<1.){
-    float z=a.z-0.0011;const float o=0.00035;
-    return 0.25*(texture(uSh1,vec3(a.xy+vec2(-o,-o*0.4),z))+texture(uSh1,vec3(a.xy+vec2(o*0.4,-o),z))+texture(uSh1,vec3(a.xy+vec2(o,o*0.4),z))+texture(uSh1,vec3(a.xy+vec2(-o*0.4,o),z)));
-  }
-  return 1.;
+float tap4(highp sampler2DShadow s,vec3 a,float o){
+  return 0.25*(texture(s,vec3(a.xy+vec2(-o,-o*0.4),a.z))+texture(s,vec3(a.xy+vec2(o*0.4,-o),a.z))+texture(s,vec3(a.xy+vec2(o,o*0.4),a.z))+texture(s,vec3(a.xy+vec2(-o*0.4,o),a.z)));
 }
+bool inNear(vec3 a){return a.x>0.004&&a.x<0.996&&a.y>0.004&&a.y<0.996&&a.z<1.;}
+bool inFar(vec3 a){return a.x>0.&&a.x<1.&&a.y>0.&&a.y<1.&&a.z<1.;}
+const vec3 BN=vec3(0.,0.,0.00028),BF=vec3(0.,0.,0.0011);
+float farShadow(vec3 q,bool soft){
+  vec4 w=vec4(q,1.);vec3 a=(uShM1*w).xyz;float s=!inFar(a)?1.:soft?tap4(uSh1,a-BF,0.00035):tap(uSh1,a-BF);
+  if(uShF.y<1.&&uShF.x>0.5){a=(uShPM*w).xyz;s=mix(!inFar(a)?1.:soft?tap4(uShP,a-BF,0.00035):tap(uShP,a-BF),s,uShF.y);}
+  return s;
+}
+float sunlight(vec3 q,vec3 qf,bool soft){
+  vec4 w=vec4(q,1.);vec3 a=(uShM0*w).xyz;bool near=inNear(a);float s=near?(soft?tap4(uSh0,a-BN,0.00042):tap(uSh0,a-BN)):farShadow(qf,soft);
+  if(uShF.y<1.&&uShF.x<0.5){a=(uShPM*w).xyz;bool was=inNear(a);if(near||was)s=mix(was?(soft?tap4(uShP,a-BN,0.00042):tap(uShP,a-BN)):farShadow(qf,soft),s,uShF.y);}
+  return s;
+}
+float shadow(vec3 p,vec3 n){vec3 q=p+n*0.05+uSun*0.03;return sunlight(q,q+n*0.25,false);}
+float shadowSoft(vec3 p){vec3 q=p+vec3(0.,0.05,0.)+uSun*0.03;return sunlight(q,q+vec3(0.,0.25,0.),true);}
 vec3 skyCol(vec3 v){                                        // display colour of the clear sky
   float h=clamp(v.y,0.,1.);
   vec3 c=mix(uHor,uZen,pow(h,0.5));
@@ -167,12 +166,14 @@ export function depthMaterial() {
 // ---- shadow maps -------------------------------------------------------------------
 // Two orthographic depth maps seen from the sun (near detail, far coverage) that follow the visitor.
 // A new map is drawn a slice at a time into a spare target and swapped in when it is complete, so no
-// single frame pays for all of it. Centres are snapped to whole texels, so shadow edges do not shift.
+// single frame pays for all of it. The old map then fades into the new one, because tree shadows change a
+// little with the detail of the trees. Centres are snapped to whole texels, so shadow edges do not shift.
 // Meshes with userData.noShadow are skipped; userData.depthMat replaces the default depth material
 // (alpha-tested leaves), userData.farOnly keeps a mesh out of the near map, userData.keepCull lets a
 // mesh with correct bounds keep its own culling.
 export function createShadows(gl, scene, areas) {
-  const dm = depthMaterial(), LAYER = 5, slot = [[U.uSh0, U.uShM0], [U.uSh1, U.uShM1]]; let spare = null, job = null;
+  const dm = depthMaterial(), LAYER = 5, slot = [[U.uSh0, U.uShM0], [U.uSh1, U.uShM1]]; let spare = null, job = null, fading = false; const none = U.uShP.value;
+  const settle = () => { fading = false; U.uShF.value.y = 1; U.uShP.value = none; };
   const make = (size) => {
     const dt = new T.DepthTexture(size, size, T.UnsignedShortType);
     dt.compareFunction = T.LessEqualCompare; dt.minFilter = dt.magFilter = T.LinearFilter;
@@ -182,6 +183,7 @@ export function createShadows(gl, scene, areas) {
   const right = new T.Vector3(), up = new T.Vector3(), ctr = new T.Vector3();
   // which: 0 near, 1 far; x, z: the new centre
   function start(which, x, z) {
+    if (fading) settle();                                    // the spare target is needed again
     const c = areas[which], cam = new T.OrthographicCamera(-c.half, c.half, c.half, -c.half, 10, 10 + c.depth), sun = U.uSun.value, px = 2 * c.half / c.size;
     c.x = x; c.z = z;
     right.set(0, 1, 0).cross(sun).normalize(); up.copy(sun).cross(right); ctr.set(x, 0, z);
@@ -201,12 +203,15 @@ export function createShadows(gl, scene, areas) {
     for (const [m, mat, f] of part) { m.material = mat; m.frustumCulled = f; m.layers.disable(LAYER); }
     if (job.q.length) return;
     const [u, M] = slot[job.which]; spare = u.rt || null; if (u.tmp) { u.tmp.dispose(); u.tmp = null; }
+    if (u.rt) { U.uShP.value = u.rt.depthTexture; U.uShPM.value.copy(M.value); U.uShF.value.set(job.which, 0); fading = true; }
     M.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(job.cam.projectionMatrix).multiply(job.cam.matrixWorldInverse);
     u.value = rt.depthTexture; u.rt = rt; job = null;
   }
   const finish = () => { while (job) step(1e9); };
   return {
-    areas, start, step, finish, now() { job = null; for (const i of [0, 1]) { start(i, areas[i].x, areas[i].z); finish(); } },
+    areas, start, step, finish, now() { job = null; for (const i of [0, 1]) { start(i, areas[i].x, areas[i].z); finish(); } settle(); },
+    // goes on blending from the old map to the new one
+    fade(dt) { if (fading && (U.uShF.value.y += dt / 0.5) >= 1) settle(); return fading; },
     get busy() { return !!job; }, get holdTrees() { return !!job && !!job.q.length && !!job.q[0].userData.tree; },
   };
 }
@@ -223,7 +228,7 @@ export function createWarmer(gl, scene, camera) {
 // tiny stand-ins so materials can compile and draw before the bakes have run
 export function placeholders(gl) {
   if (!U.uSh0.value) {
-    for (const u of [U.uSh0, U.uSh1]) {
+    for (const u of [U.uSh0, U.uSh1, U.uShP]) {
       const d = new T.DepthTexture(2, 2, T.UnsignedShortType); d.compareFunction = T.LessEqualCompare; d.minFilter = d.magFilter = T.LinearFilter;
       const rt = new T.WebGLRenderTarget(2, 2, { depthTexture: d });
       const prev = gl.getRenderTarget(); gl.setRenderTarget(rt); gl.clear(); gl.setRenderTarget(prev);

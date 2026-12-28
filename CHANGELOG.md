@@ -3,7 +3,7 @@
 ## 0.5 (in progress)
 
 - A button shows you as a walking person; the app still opens in your own eyes.
-- Smooth on phones: shadows, tree detail and the wider campus are now prepared in small pieces over many frames. Before, a long route preview redrew all shadows 144 times, each time in a single frame. Trees dissolve between detail levels instead of jumping.
+- Smooth on phones: shadows, tree detail and the wider campus are now prepared in small pieces over many frames. Before, a long route preview redrew all shadows 144 times, each time in a single frame. Trees dissolve between detail levels instead of jumping. Shadows fade over when they are renewed.
 - Beyond the campus edge you now see where you are: 595 real houses with their heights and roofs, the palace, streets with tram tracks and kerbs, parked cars, street name signs, hedges, and the woods as woods. The mist at the edge is only knee-high.
 - The campus buildings look like themselves: red sandstone for the main building on Kaiserstraße, yellow brick, white bands, glass towers. 102 of the 142 numbered buildings follow open photos or map entries; 38 have no open source and stay plain on purpose.
 - The middle of the campus was compared with the aerial photo and open photos, and corrected: the Audimax (white drum, glass foyer, high canopy that you can walk under, revolving doors), the entrance of the Studentenhaus with its lettering, the ochre brick wings of the Mensa, the containers on the Forum, the sculpture "Triade".

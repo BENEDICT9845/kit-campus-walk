@@ -52,5 +52,6 @@ async def main():
     if srv:srv.terminate()
     # no single frame may do much more than the usual one (below 200,000 triangles it is light work anyway), and no shader may be built on the way
     bad=[k for k,r in out.items() if r['heavy'] or r['compiles'] or r['sent_kb'][2]>400]
+    if any(l[0]=='error' for l in log): bad.append('errors in the browser console')
     print('EVEN' if not bad else 'NOT EVEN: '+', '.join(bad));return not bad
 if __name__=='__main__':sys.exit(0 if asyncio.run(main())!=False else 1)

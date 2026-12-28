@@ -135,7 +135,7 @@ export async function build(ctx, step) {
         forest.update(st.x, st.z); if (forest2) forest2.update(st.x, st.z);
         far.x = near.x = st.x; far.z = near.z = st.z; sh.now(); return;
       }
-      if (sh.busy) sh.step(Math.max(12000, Math.min(30000, 200000 - gl.info.render.triangles)));      // smaller slices where the view itself is already heavy
+      if (sh.fade(dt)); else if (sh.busy) sh.step(Math.max(12000, Math.min(30000, 200000 - gl.info.render.triangles)));      // smaller slices where the view itself is already heavy
       else if (dn > 20) { const l = Math.min(16, v * 2) / (v || 1); sh.start(0, st.x + st.vx * l, st.z + st.vz * l); }          // ahead of the visitor
       else if (df > 80) { const l = Math.min(60, v * 6) / (v || 1); sh.start(1, st.x + st.vx * l, st.z + st.vz * l); }
       if (!sh.holdTrees) { const f = forest2 && turn++ % 2 ? forest2 : forest; f.step(st.x, st.z, v); }
