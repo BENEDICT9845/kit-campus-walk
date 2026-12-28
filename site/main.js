@@ -15,21 +15,25 @@ import { createUI } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const t0 = performance.now();
-const bar = $('bar').firstElementChild, go = $('go'), note = $('note');
+const go = $('go'), goT = $('goT'), bar = go.firstElementChild, note = $('note');
 const DEBUG = location.hash.includes('debug');
 let wideReady = null, wideDone = false;
 let walker = null, world = null, labels = null, ready = 0, engine = null, clock = 0, ui = null, avatar = null, look = null;
 const audio = createSteps();
 
 const STEPS = ['ground', 'city', 'building', 'street', 'trees', 'campus', 'light', 'reflections'];
-let stepIdx = 0, byteFrac = 0;
-const showProgress = () => { bar.style.width = Math.round(Math.min(1, byteFrac * 0.55 + stepIdx / STEPS.length * 0.45) * 100) + '%'; };
+let stepIdx = 0, byteFrac = 0, shown = 0, failed = false;
+// never backwards: a file that is asked for later makes the total larger
+const showProgress = () => {
+  const p = Math.round(Math.min(1, byteFrac * 0.55 + stepIdx / STEPS.length * 0.45) * 100); if (failed || p <= shown) return;
+  shown = p; bar.style.transform = `scaleX(${p / 100})`; goT.textContent = `Loading the campus… ${p}%`;
+};
 const nextFrame = () => new Promise(r => setTimeout(r, 0));
 
 function fail(e) {
   console.error(e);
-  note.textContent = 'This device could not open the 3D view. Please reload, or try another browser.';
-  go.textContent = 'Could not load'; $('bar').style.visibility = 'hidden';
+  failed = true; $('start').classList.add('bad'); note.className = '';
+  note.textContent = 'This device could not open the 3D view. Please reload, or try another browser.'; goT.textContent = 'Could not load';
 }
 
 // 'eyes' = first person, 'person' = camera behind a walking figure
@@ -49,7 +53,7 @@ async function boot(saved) {
     const { gl, scene, camera } = engine;
     placeholders(gl);
     const loader = makeLoader((l, t) => { byteFrac = t ? l / t : 0; showProgress(); });
-    world = await place.build({ gl, scene, camera, loader }, async (name) => { stepIdx = Math.max(stepIdx, STEPS.indexOf(name)); showProgress(); note.textContent = 'Building: ' + name; await nextFrame(); });
+    world = await place.build({ gl, scene, camera, loader }, async (name) => { stepIdx = Math.max(stepIdx, STEPS.indexOf(name)); showProgress(); await nextFrame(); });
     stepIdx = STEPS.length; showProgress();
     const start = { ...place.info.start, ...(saved && saved.x !== undefined ? saved : {}) };
     walker = createWalker({ canvas: $('c'), camera, stickEl: $('stick'), start, region: world.nav.region, colliders: world.colliders, eye: place.info.eye,
@@ -64,7 +68,7 @@ async function boot(saved) {
     gl.compile(scene, camera);
     engine.render();
     ready = ((performance.now() - t0) / 1000).toFixed(1);
-    note.textContent = 'Ready.'; go.disabled = false; go.textContent = 'Start';
+    note.textContent = 'Ready.'; go.disabled = false; goT.textContent = 'Start walking';
     go.onclick = enter;
     setInterval(perf, 1000); perf();
     if (DEBUG) debugHandle(); else engine.start();

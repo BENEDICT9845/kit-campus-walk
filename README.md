@@ -43,6 +43,7 @@ Unofficial student project. Not affiliated with KIT. No KIT logo is used.
 ```
 site/                 everything that is served (static files, no build step)
   index.html          page, styles, start screen
+  start/              pictures of the start screen and of the link preview (made by tools/start_pictures.py)
   main.js             start-up and frame loop
   ui.js               search, route card, maps, preview
   engine/             reusable parts: light and shadows, walking, trees, routing, doors, labels, signs

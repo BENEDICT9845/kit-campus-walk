@@ -87,6 +87,7 @@ Fork the project, make a branch, change it, and open a pull request against `mai
 - One draw call per kind of thing. Everything shares the light and shadow code in `engine/shade.js`.
 - Most building fronts are one line in `data/campus_fronts.json`: wall colour, kind of windows, storeys, roof. Change it, run `python3 tools/campus_fronts.py && python3 tools/sizes.py`, and look. Please name the photo or map entry in "source". Entries with `"likely": true` are estimates that no open photo confirms: correct them first, and remove that mark when you have seen the building. A few special fronts are small blocks in `site/places/informatikom/city.js` (search for "Audimax"). Hand-built parts live in their own file, like `site/places/campus/centre.js`.
 - Before you send a change, run `python3 tools/check_data.py` and `python3 test/test_ui.py` (install once: `pip install playwright numpy && playwright install chromium`). The tests also run on your pull request, so sending it without them is fine. The limits in README.md must still pass.
+- The start screen shows the InformatiKOM as it looks in the app. If you change that view, run `python3 tools/start_pictures.py`. While loading, animate only `transform` and `opacity` there.
 - Spread work over frames. If something has to be built, sorted or uploaded while the visitor walks, do a small piece per frame, and check it with `python3 tools/smooth.py`.
 - If a change can affect speed, say which phone you tried it on. The small grey line at the bottom left shows frames per second and loading time.
 

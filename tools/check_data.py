@@ -95,6 +95,9 @@ for folder, _, files in os.walk(SITE):
         if f in ('campus.bin', 'around.bin', 'LICENSE'):
             continue
         raw = open(p, 'rb').read()
+        # the start screen shows one of its two pictures; share.jpg is only fetched by apps that show a preview of the link
+        if f == 'share.jpg' or f == min(('tall.webp', 'wide.webp'), key=lambda q: os.path.getsize(os.path.join(SITE, 'start', q))):
+            continue
         n = len(gzip.compress(raw, 6)) if f.endswith(('.js', '.json', '.html', '.css', '.svg')) else len(raw)
         total += n
         first += 0 if f in ('campus.binz', 'around.binz', 'around.webp', 'around.js', 'wide.webp', 'mask.webp') else n
@@ -103,7 +106,7 @@ if total > 2.4e6 or first > 1.2e6:
     errors.append('too large for phones: the limits are 2.4 MB in total and 1.2 MB until the first view')
 
 # everything comes from the site itself: no scripts, pictures or trackers from elsewhere, and three.js as released (npm three@0.180.0)
-KNOWN = {'www.w3.org', 'creativecommons.org', 'github.com', 'www.govdata.de', 'www.openstreetmap.org'}      # only links to click
+KNOWN = {'kit-walk.netlify.app', 'www.w3.org', 'creativecommons.org', 'github.com', 'www.govdata.de', 'www.openstreetmap.org'}      # only links to click, and the site itself for the link preview
 THREE = {'three.core.min.js': '61ba0df005b05991361d040d8ff670e1aadfd0ce7aeebd1fdb0725957a8957de',
          'three.module.min.js': 'e2b5ee6bccd38fd6d8a2428546b83c5f2426d84b152ef82be8055556e3b40eb6'}
 for folder, _, files in os.walk(SITE):

@@ -15,6 +15,13 @@ async def until(g,test,why,secs=90):
         if test(s):return s
         await g.wait_for_timeout(250)
     raise AssertionError(why)
+async def sources(g,button):
+    # one tap away from the start screen and from inside the app: who made the data, and under which licence
+    await g.click(button);txt=await g.inner_text('#about');assert all(w in txt for w in('OpenStreetMap','Stadt Karlsruhe','LGL-BW','Panoramax','Open source','not affiliated with KIT')),txt
+    assert not await g.evaluate(SMALL);await g.click('#aboutX');assert not await g.evaluate("document.getElementById('about').open")
+# nothing cut off at the edges, nothing on top of each other
+START_FITS='''()=>{const R=[...document.querySelectorAll('#start>:not(picture):not(#note)')].map(e=>[e.id||e.tagName,e.getBoundingClientRect()]);
+ return R.every(([n,r])=>r.top>=0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight)&&R.every(([n,a],i)=>R.every(([m,b],j)=>j<=i||a.bottom<=b.top+1||b.bottom<=a.top+1||a.right<=b.left+1||b.right<=a.left+1))}'''
 turned=lambda a:lambda s:abs(s['bearing']-a['bearing'])>5
 moved=lambda a:lambda s:math.hypot(s['x']-a['x'],s['z']-a['z'])>0.3
 async def main():
@@ -23,10 +30,13 @@ async def main():
         for W,H,mob,dpr in[SIZES[p] for p in PARTS if p in SIZES]:
             log=[];b,c,g,log=await open_page(pw,W,H,mobile=mob,dpr=dpr,debug=False,log=log);tag=f'{W}x{H}'
             await g.wait_for_timeout(400);await g.screenshot(path=f'{OUT}start_{tag}.jpg',type='jpeg',quality=85)
-            txt=await g.inner_text('#start');assert 'find your building' in txt and 'not affiliated with KIT' in txt and 'OpenStreetMap' in txt and 'Stadt Karlsruhe' in txt and 'LGL-BW' in txt and 'Open source' in txt
+            txt=await g.inner_text('#start');assert 'Find your building' in txt and 'not affiliated with KIT' in txt and 'OpenStreetMap' in txt and ('Left thumb' in txt)==mob and ('W A S D' in txt)!=mob,txt
+            assert await g.evaluate(START_FITS),'the start screen does not fit'
+            await sources(g,'#bInfo')
             await g.wait_for_function("!document.getElementById('go').disabled",timeout=240000)
             await g.click('#go');await g.wait_for_timeout(2500)
             s0=await g.evaluate('__state()');r={'start':s0}
+            await sources(g,'#bAbout')
             await g.screenshot(path=f'{OUT}view_{tag}.jpg',type='jpeg',quality=85)
             if mob:
                 cd=await c.new_cdp_session(g);T=lambda t,pts:cd.send('Input.dispatchTouchEvent',{'type':t,'touchPoints':[{'x':x,'y':y,'id':i} for i,(x,y) in enumerate(pts)]})

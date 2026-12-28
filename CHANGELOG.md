@@ -6,6 +6,10 @@
 - 19 more entrances. The signs of the Studentenhaus, Chemie-Turm III and others now stand at the entrance and no longer on another side.
 - The last 48 plain buildings have a front: 9 follow open photos, 39 are likely ones worked out from the aerial photo and their neighbours, and are marked as such in the data. 10.88 and 10.89 are as low as they really are.
 - Search also finds what is inside a building: student councils, libraries, cafés, service desks and some institutes.
+- New start screen: a sharp picture of the campus instead of a blurred one, rendered from the app itself, with a phone and a computer version.
+- While the campus loads you see how to walk and look around, for touch or for mouse and keyboard, and how far loading is. The bar no longer jumps back.
+- Sources and credits moved behind an info button, on the start screen and next to the small map. "Not affiliated with KIT" and OpenStreetMap stay visible on the first view.
+- A link to the site now shows a preview picture, title and description in messengers and social networks.
 
 ## 0.5 (28 December 2026)
 
