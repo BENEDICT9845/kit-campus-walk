@@ -1,5 +1,11 @@
 # Changelog
 
+## Next
+
+- Compared with KIT's interactive campus plan: 30.80 added, 01.90 has its full size, the entrance hall belongs to 01.12.
+- 19 more entrances. The signs of the Studentenhaus, Chemie-Turm III and others now stand at the entrance and no longer on another side.
+- Search also finds what is inside a building: student councils, libraries, cafés, service desks and some institutes.
+
 ## 0.5 (28 December 2026)
 
 - A button shows you as a walking person; the app still opens in your own eyes.

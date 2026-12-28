@@ -10,7 +10,10 @@ Every number on KIT's public site plan of Campus Süd (September 2025) was compa
 - All buildings drawn stand where the aerial photo shows them. The Multifunktionshalle on the sports ground was missing and is drawn now; its height (8 m) is an estimate.
 - All lecture halls of the official index are found by their official name. The index prints the Audimax as 30.90; its map and OpenStreetMap say 30.95, which the app uses.
 - Not included on purpose: 30.29 (torn down), addresses in the city that belong to KIT (05.21, 08.03 and others), 07.30 and 07.31 (east of the map), sheds 40.43 B and C.
-- Cannot be settled from open data: where 30.80 and 01.70 are exactly, how far 50.12 and 50.27 reach, and the 75 doors not known yet.
+- Compared again with KIT's interactive campus plan: every campus number it lists is in the app, except 30.29 (torn down) and 20.44, 50.23 and 50.24, which it places at 20.40 and 50.26; searching for them leads there. It has numbers and places but no doors. A few of its points are off (10.31 lies 90 m from where its own map draws it), so the building outlines stay as OpenStreetMap and the aerial photo show them.
+- It settled 30.80 (the court between 30.48 and 30.49), the size of 01.90 and the place of 50.12. 01.70 is in the city.
+- 19 more doors come from doors that OpenStreetMap has inside its floor plans; 57 are still not known.
+- Cannot be settled from open data: whether 10.82 is the annex behind 10.81, as OpenStreetMap says, or a part of 10.81, where the campus plan has its point.
 
 ## First audit
 

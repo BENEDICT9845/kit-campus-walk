@@ -55,7 +55,7 @@ Nothing can break: your change goes live only after it was checked.
 
 - `lat`, `lon`: the spot where you stand in front of the door, about 3 m outside. On openstreetmap.org, right-click the spot and choose "Show address" to get both numbers.
 - `kind`: `confirmed` if you were there or it is mapped, `likely` if you have a good reason, `near` if the door is unknown and this is a good place to stop.
-- Today 63 of 166 places are confirmed, 28 are likely and 75 are near.
+- Today 74 of 167 places are confirmed, 36 are likely and 57 are near.
 
 Even better: also add the entrance to OpenStreetMap (`entrance=main` on the building outline). Then everyone benefits.
 

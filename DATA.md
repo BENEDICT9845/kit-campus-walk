@@ -5,7 +5,7 @@
 | Building shapes, heights, roofs, on campus and around it | 3D building model (LoD2) of the City of Karlsruhe, transparenz.karlsruhe.de | CC BY 4.0 | Buildings: Stadt Karlsruhe |
 | Aerial photo, 20 cm | LGL Baden-Württemberg, digital orthophotos | dl-de/by-2-0 | LGL-BW (2026), www.lgl-bw.de, edited |
 | Paths, entrances, building numbers, surfaces, lecture halls | OpenStreetMap | ODbL 1.0 | © OpenStreetMap contributors |
-| Lecture hall names, and a check of building numbers and names (`data/buildings.json`) | KIT's public site plan of Campus Süd, September 2025, and pages of the institutes | facts only | - |
+| Lecture hall names, and a check of building numbers and names (`data/buildings.json`) | KIT's public site plan of Campus Süd, September 2025, KIT's interactive campus plan (www.kit.edu/campusplan, December 2026) and pages of the institutes | facts only | - |
 | Likely doors | Our own reading of the LGL aerial photo and OpenStreetMap paths; each has a note in `site/data/doors.json` | as the sources above | shown as "likely" |
 | 3D library | three.js 0.180, `site/vendor/` | MIT | licence file beside it |
 | Photos and videos sent by contributors | People who took them, see CONTRIBUTING.md | CC BY 4.0 | name or handle, if wanted |

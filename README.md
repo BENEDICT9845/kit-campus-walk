@@ -10,7 +10,7 @@ Unofficial student project. Not affiliated with KIT. No KIT logo is used.
 
 ## What it does
 
-- **Search** any numbered building on Campus Süd by number or name ("30.95", "Audimax", "Gerthsen").
+- **Search** any numbered building on Campus Süd by number or name ("30.95", "Audimax", "Gerthsen"), and by what is inside: student councils, libraries, cafés, service desks, some institutes ("Fachschaft Physik", "IPEK", "ZSB").
 - **"I'm here"**: start from where you stand in the 3D view, from any building, from a spot on the map, or from the phone's location.
 - **Route**: distance, walking time, turn-by-turn directions with buildings as landmarks, a band on the ground, a small map and a big map.
 - **Preview**: plays the walk and stops in front of the entrance. Short routes are walked, long ones are flown through, so no preview takes much longer than 45 seconds. **To door** jumps straight to the entrance.
@@ -26,12 +26,12 @@ Unofficial student project. Not affiliated with KIT. No KIT logo is used.
 
 | Part | State |
 |---|---|
-| Buildings with a number | 165, all reachable by a route, plus the AStA container. Compared with KIT's public site plan (September 2025), OpenStreetMap and the aerial photo |
-| Entrances | 63 known, 28 likely (from the aerial photo or a path that ends there), 75 not known yet (the route ends at a good spot next to the building) |
-| Routes | 4,648 routes from 28 buildings to all others are tested; none enters a building |
+| Buildings with a number | 166, all reachable by a route, plus the AStA container. Compared with KIT's public site plan (September 2025), KIT's [interactive campus plan](https://www.kit.edu/campusplan/), OpenStreetMap and the aerial photo |
+| Entrances | 74 known, 36 likely (from the aerial photo, a path that ends there or a door mapped nearby), 57 not known yet (the route ends at a good spot next to the building) |
+| Routes | 4,676 routes from 28 buildings to all others are tested; none enters a building |
 | Walkable ground | 62 hectares inside the campus outline |
 | Detailed 3D | InformatiKOM forecourt; the route InformatiKOM → Audimax in simpler detail |
-| Building fronts | 111 of the 165 numbered buildings follow open photos or map entries (colours, storeys, kind of windows). 48 have no open source yet and stay plain on purpose: here your photos help most |
+| Building fronts | 111 of the 166 numbered buildings follow open photos or map entries (colours, storeys, kind of windows). 48 have no open source yet and stay plain on purpose: here your photos help most |
 | Surroundings | About 600 houses beyond the campus edge with real heights and roofs, streets, woods and the palace |
 | Campus elements | 565 lamps, 126 benches, 98 bins, 77 bike stands with about 900 parked bikes, picnic tables and flag poles, each where OpenStreetMap has it |
 | Edges | Both junctions on the Adenauerring checked against open street photos (footbridge, Durlacher Tor) |
