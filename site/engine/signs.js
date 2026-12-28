@@ -13,17 +13,23 @@ function atlas(list, aniso) {
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
   const font = (px, w) => `${w} ${px}px system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif`;
   const fit = (text, px, w, max) => { for (; px > 11; px--) { g.font = font(px, w); if (g.measureText(text).width <= max) break; } return px; };
+  g.save();
   list.forEach((L, i) => {
     const x = (i % COLS) * CW + CW / 2, y = Math.floor(i / COLS) * CH, max = CW - 22;
+    g.restore(); g.save(); g.beginPath(); g.rect(x - CW / 2, y, CW, CH); g.clip();      // nothing may reach into the next sign
     if (!L.name) { fit(L.num, 58, 700, max); g.fillText(L.num, x, y + CH / 2 + 2); return; }
     if (!L.num) { let a = L.name, b = ''; const w = L.name.split(' '); if (w.length > 1) { const m = Math.ceil(w.length / 2); a = w.slice(0, m).join(' '); b = w.slice(m).join(' '); }
       const px = Math.min(fit(a, 30, 700, max), fit(b || a, 30, 700, max)); g.font = font(px, 700); if (b) { g.fillText(a, x, y + CH / 2 - px * 0.56); g.fillText(b, x, y + CH / 2 + px * 0.6); } else g.fillText(a, x, y + CH / 2); return; }
     fit(L.num, 46, 700, max); g.fillText(L.num, x, y + 31);
     let a = L.name, b = ''; g.font = font(19, 600);
-    if (g.measureText(a).width > max) { const w = a.split(' '); let k = w.length; while (k > 1 && g.measureText(w.slice(0, k).join(' ')).width > max) k--; a = w.slice(0, k).join(' '); b = w.slice(k).join(' '); }
+    if (g.measureText(a).width > max) {               // two lines, split where the longer one is shortest
+      const w = a.split(' '), wide = (k) => Math.max(g.measureText(w.slice(0, k).join(' ')).width, g.measureText(w.slice(k).join(' ')).width);
+      let k = 1; for (let j = 2; j < w.length; j++) if (wide(j) < wide(k)) k = j; a = w.slice(0, k).join(' '); b = w.slice(k).join(' ');
+    }
     if (b) { const px = Math.min(fit(a, 17, 600, max), fit(b, 17, 600, max)); g.font = font(px, 600); g.fillText(a, x, y + 62); g.fillText(b, x, y + 62 + px + 1); }
     else { fit(a, 27, 600, max); g.fillText(a, x, y + 72); }
   });
+  g.restore();
   const rgba = g.getImageData(0, 0, W, H).data, one = new Uint8Array(W * H);
   for (let i = 0; i < one.length; i++) one[i] = rgba[i * 4];
   const t = new T.DataTexture(one, W, H, T.RedFormat, T.UnsignedByteType);

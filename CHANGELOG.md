@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5 (in progress)
+## 0.5 (28 December 2026)
 
 - A button shows you as a walking person; the app still opens in your own eyes.
 - Smooth on phones: shadows, tree detail and the wider campus are now prepared in small pieces over many frames. Before, a long route preview redrew all shadows 144 times, each time in a single frame. Trees dissolve between detail levels instead of jumping. Shadows fade over when they are renewed.
@@ -11,6 +11,7 @@
 - Corrected heights: the main building (3 storeys), the mechanical engineering tower (31 m instead of 5 m), the new white building next to it, and the low halls behind them.
 - Lawns and groves on the Schlossplatz are green instead of paved.
 - Distant trees are flat pictures of the 3D trees, so most views draw fewer triangles than before.
+- Lecture halls are also found by the short form on timetables, such as HS 37. Long names no longer reach into the next sign.
 - The small grey line also shows the longest wait between two pictures.
 - People look like people: smooth bodies, clothes, hair and faces, and a walk and run that follow human joint movement. This goes for passers-by and cyclists too.
 - "Change look": six looks for your walking person. More can be added in `site/looks.js`. The choice stays on your device.

@@ -74,6 +74,9 @@ async def main():
         chk=await g.evaluate('''()=>{const n=__kit.world.nav,o={n:0,bad:[],unwalk:[],len:{}};for(const d of n.data.dest){const r=n.route({x:137,z:100},d.node);if(!r){o.bad.push(d.id);continue}
           const s=n.directions(r,d);if(!s.length||s[s.length-1].kind!=="arrive")o.bad.push(d.id);const p=n.nodePos(d.node);if(!n.region.ok(p.x,p.z))o.unwalk.push(d.id);o.n++;o.len[d.id]=Math.round(r.len)}return o}''')
         print('destinations',chk['n'],'bad',chk['bad'],'door not walkable',chk['unwalk'],'Audimax',chk['len']['30.95'],'Gerthsen',chk['len'].get('30.21'));assert chk['n']>=140 and not chk['bad'] and not chk['unwalk'] and 300<chk['len']['30.95']<380
+        # lecture halls are found by their official names and by the short forms on timetables
+        for q,want in(('HS 37','20.40'),('hs37','20.40'),('Hörsaal 101','10.50'),('hs 101','10.50'),('HSaF','50.35'),('plank','40.32'),('50.19','KOM'),('3095','30.95')):
+            got=await g.evaluate("q=>__kit.world.nav.search(q,1).map(d=>d.id)[0]",q);assert got==want,('search',q,got,want)
         # no route may touch a building, whatever building it starts from
         chk=await g.evaluate('''()=>{const n=__kit.world.nav,D=n.data.dest,o={n:0,bad:[],doors:{}};for(const d of D)o.doors[d.door]=(o.doors[d.door]||0)+1;
           for(let k=0;k<D.length;k+=6){const s=n.nodePos(D[k].node);for(const d of D){const r=n.route(s,d.node);o.n++;if(!r){o.bad.push(D[k].id+'>'+d.id+' none');continue}for(let i=1;i<r.pts.length;i++)if(!n.ground.clear(...r.pts[i-1],...r.pts[i])){o.bad.push(D[k].id+'>'+d.id);break}}}
