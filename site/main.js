@@ -37,9 +37,9 @@ function fail(e) {
   loadFailed(net ? '' : 'This device could not open the 3D view. Please try again, or use another browser.');
 }
 
-// 'eyes' = first person, 'person' = camera behind a walking figure
+// 'person' = camera behind a walking figure (how the app opens), 'eyes' = first person
 let backTo = null;                                                    // view to return to after a ride
-function setView(v) { avatar.mount(walker.st.ride ? 1 : 0); look.close(); avatar.set(v === 'person'); walker.setRig(avatar.s.on ? avatar.rig : null); $('bView').setAttribute('aria-pressed', avatar.s.on); $('bLook').hidden = !avatar.s.on; }
+function setView(v) { avatar.mount(walker.st.ride ? 1 : 0); look.close(); avatar.set(v === 'person'); walker.setRig(avatar.s.on ? avatar.rig : null); $('bView').setAttribute('aria-pressed', !avatar.s.on); $('bLook').hidden = !avatar.s.on; }
 
 // the last steps to the door are always seen through the visitor's own eyes, so the figure never hides it
 function atDoor() { const r = ui.route, e = r && r.pts[r.pts.length - 1]; walker.st.door = e || null; return !!e && Math.hypot(e[0] - walker.st.x, e[1] - walker.st.z) < 11; }
@@ -66,6 +66,7 @@ async function boot(saved) {
     $('bView').onclick = () => { backTo = null; setView(avatar.s.on ? 'eyes' : 'person'); if (avatar.s.on && atDoor()) ui.toast('Close to a door you look through your own eyes, so nothing hides it. Walk on to see the person again.', 5000); };
     ui = createUI({ nav: world.nav, guide: world.guide, signs: world.signs, walker, audio, opts: { onRide(on) { if (on) { if (avatar.s.on) backTo = null; else { backTo = 'eyes'; setView('person'); } avatar.mount(0); } else if (backTo) { setView(backTo); backTo = null; } }, far: (x, z) => !wideDone && (Math.hypot(x - 135, z - 85) > 270 || x < -75 || z < -75) } });
     labels = createLabels($('where'), world.labels);
+    setView(DEBUG ? 'eyes' : 'person');                               // the tools measure from the eye and choose the view themselves
     gl.compile(scene, camera);
     engine.render();
     ready = ((performance.now() - t0) / 1000).toFixed(1);
@@ -132,7 +133,7 @@ function debugHandle() {
     engine, scene, U, T, world, walker, avatar, look, setView, wide: () => wideReady.then((r) => { world.settle(); return r; }), get ui() { return ui; },
   };
 }
-window.__state = () => (walker ? { x: +walker.st.x.toFixed(2), z: +walker.st.z.toFixed(2), bearing: +(walker.st.bearing * 180 / Math.PI).toFixed(1), pitch: +(walker.st.pitch * 180 / Math.PI).toFixed(1), on: walker.st.on } : null);
+window.__state = () => (walker ? { x: +walker.st.x.toFixed(2), z: +walker.st.z.toFixed(2), bearing: +(walker.st.bearing * 180 / Math.PI).toFixed(1), pitch: +(walker.st.pitch * 180 / Math.PI).toFixed(1), on: walker.st.on, view: avatar.s.on ? 'person' : 'eyes' } : null);
 
 // keep position across hot reloads of the hosting page
 const hot = window.claude?.hot;

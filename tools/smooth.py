@@ -27,7 +27,7 @@ def report(name,F):
       compiles=sum(f[3] for f in F),heavy=sum(t>max(1.6*q(tri,.5),2e5) for t in tri),late=sum(t>16 for t in js))
     print(f'{name:20}',json.dumps(r));return r
 NODRAW='''()=>{for(const n of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced']){const p=WebGL2RenderingContext.prototype,a=p[n];p[n]=function(...v){if(!window.__nodraw)return a.apply(this,v)}};
- let k;Object.defineProperty(window,'__kit',{get:()=>k,set(v){k=v;window.__nodraw=true;v.engine.gl.getContext().readPixels(0,0,1,1,6408,5121,new Uint8Array(4));const gaps=window.__gaps=[];let last=performance.now();v.start();const f=(t)=>{const n=performance.now();gaps.push(n-last);last=n;if(!window.__stopgaps)requestAnimationFrame(f)};requestAnimationFrame(f)}})}'''
+ let k;Object.defineProperty(window,'__kit',{get:()=>k,set(v){k=v;window.__nodraw=true;v.engine.gl.getContext().readPixels(0,0,1,1,6408,5121,new Uint8Array(4));const gaps=window.__gaps=[];let last=performance.now();v.setView('person');v.start();const f=(t)=>{const n=performance.now();gaps.push(n-last);last=n;if(!window.__stopgaps)requestAnimationFrame(f)};requestAnimationFrame(f)}})}'''
 async def loading(pw,slow):
     # the wider campus arrives while the visitor may already be walking: how long does it hold up a frame?
     import kit
@@ -45,7 +45,7 @@ async def main():
         b,c,g,log=await open_page(pw,200,430,mobile=True)
         await g.evaluate('__kit.wide()');await g.evaluate('__kit.enter()');await g.evaluate(HOOK)
         await (await c.new_cdp_session(g)).send('Emulation.setCPUThrottlingRate',{'rate':slow})
-        for to,mode,view in (('30.95','run','eyes'),('30.95','run','person'),('30.95','run','bike'),('30.21','preview','bike'),('30.95','preview','eyes'),('30.21','preview','eyes'),('01.12','preview','eyes')):
+        for to,mode,view in (('30.95','run','eyes'),('30.95','run','person'),('30.95','run','bike'),('30.21','preview','bike'),('30.95','preview','person'),('30.21','preview','person'),('01.12','preview','person'),('30.21','preview','eyes')):
             out[mode+to+view]=report(mode+' '+to+('' if view=='eyes' else ' '+view),await g.evaluate(PLAY,[to,mode,view]))
         for l in log[:5]:print(l)
         await b.close()

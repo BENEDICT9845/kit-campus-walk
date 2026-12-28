@@ -18,7 +18,7 @@ Unofficial student project. Not affiliated with KIT.
 - **Building signs**: every numbered building has a sign with its number and name at its entrance, readable while walking. The sign of the destination is highlighted.
 - **Looking at**: names the building in front of you.
 - **Free walking**: lawns, squares and roads are open, not only paths. Where a building or the edge of the campus stops you, the app says what it is and arrows on the ground and on the small map show the open way.
-- **Own eyes or walking person**: a button shows you as a person with the camera behind. The last steps to a door are always seen through your own eyes, so nothing hides it. You can choose between six looks; the choice stays on your device.
+- **Walking person or own eyes**: you see yourself as a person with the camera behind, and a button switches to your own eyes. The last steps to a door are always seen through your own eyes, so nothing hides it. You can choose between six looks; the choice stays on your device.
 - **Bicycle**: a button (or B on a keyboard) puts you on a bike, faster than running. It slows down in front of your destination.
 - **Campus life**: a few people walk and cycle around you, now and then somebody waves, and pigeons fly off when you come close.
 

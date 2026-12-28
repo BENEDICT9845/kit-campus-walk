@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9 (not live yet)
+
+- The app opens with the camera behind you as a walking person. The button with the eye switches to your own eyes, as before for the last steps to a door.
+
 ## 0.8.1 (28 December 2026)
 
 - A short loss of connection while loading no longer stops the app: files are asked for again, and if that fails too, a button offers to try again.

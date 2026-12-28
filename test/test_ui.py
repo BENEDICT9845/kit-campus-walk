@@ -45,7 +45,9 @@ async def main():
             await sources(g,'#bInfo')
             await g.wait_for_function("!document.getElementById('go').disabled",timeout=240000)
             await g.click('#go');await g.wait_for_timeout(2500)
-            s0=await g.evaluate('__state()');r={'start':s0}
+            s0=await g.evaluate('__state()');r={'start':s0};assert s0['view']=='person','the app must open behind the walking person'
+            assert await g.locator('#bLook').is_visible() and await g.get_attribute('#bView','aria-pressed')=='false'
+            await g.click('#bView');assert (await g.evaluate('__state()'))['view']=='eyes' and await g.get_attribute('#bView','aria-pressed')=='true';await g.click('#bView')
             await sources(g,'#bAbout')
             await g.screenshot(path=f'{OUT}view_{tag}.jpg',type='jpeg',quality=85)
             if mob:
@@ -150,10 +152,10 @@ async def main():
             for off in(0,120,240):
                 await g.evaluate('v=>__kit.set(v)',{'x':p[0],'z':p[1],'bearing':p[2]+off,'pitch':5});f=await g.evaluate('__kit.frame(0)');worst={k_:max(worst[k_],f[k_]) for k_ in worst}
         print('worst anywhere',worst);assert worst['calls']<=100 and worst['triangles']<=250000,worst
-        # the walking person: off at first, a switch, and own eyes again for the last steps to a door
+        # the walking person: a switch (off here only because the tools measure from the eye; the app itself opens with it), and own eyes again for the last steps to a door
         VIEW="()=>{const k=__kit;return {on:k.avatar.s.on,dist:k.avatar.s.dist,shown:k.avatar.group.visible&&k.avatar.body.visible,pressed:document.getElementById('bView').getAttribute('aria-pressed')}}"
         await g.evaluate('v=>__kit.set(v)',{'x':137,'z':100,'bearing':22,'pitch':3});v=await g.evaluate(VIEW);assert not v['on'] and not v['shown'],v
-        await g.evaluate("__kit.ui.clearRoute()");await g.click('#bView');f=await g.evaluate('()=>{for(let i=0;i<60;i++)__kit.step(0.05);return __kit.frame(0)}');v=await g.evaluate(VIEW);print('person',v,f);assert v['on'] and v['shown'] and v['dist']>2 and v['pressed']=='true',v
+        await g.evaluate("__kit.ui.clearRoute()");await g.click('#bView');f=await g.evaluate('()=>{for(let i=0;i<60;i++)__kit.step(0.05);return __kit.frame(0)}');v=await g.evaluate(VIEW);print('person',v,f);assert v['on'] and v['shown'] and v['dist']>2 and v['pressed']=='false',v
         assert f['calls']<=100 and f['triangles']<=250000,f
         logo=await g.evaluate('''()=>{let v=null;__kit.avatar.group.traverse(o=>{if(o.name==='badge')v=o.visible});return v}''');print('logo on the bag',logo);assert logo is not False,'the logo file is there but not shown'
         await g.evaluate("__kit.ui.setDest(__kit.ui.byId.get('30.95'),true)");await g.click('#bSkip');await g.evaluate('()=>{for(let i=0;i<60;i++)__kit.step(0.05)}');v=await g.evaluate(VIEW);print('at the door',v);assert not v['shown'],'the person hides the door'
