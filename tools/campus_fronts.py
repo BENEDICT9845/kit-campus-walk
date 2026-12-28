@@ -70,7 +70,7 @@ for k, b in SPEC['buildings'].items():
 assert len(rows) <= 96, 'the style code has room for 96 different fronts'
 plan = {k: HOUSES[k] if k in HOUSES else Polygon(SPEC['buildings'][k].get('outline', ())) for k in code}
 missing = [k for k in HOUSES if k not in code and k not in SPEC['keep']['covered'] and k != 'KOM']     # covered: another entry's outline holds the building
-print('fronts', len(rows), '| buildings with a source', sum('source' in SPEC['buildings'][k] for k in code), '| without an entry', missing)
+print('fronts', len(rows), '| buildings with a source', sum('source' in b and not b.get('likely') for b in SPEC['buildings'].values()), '| likely, not seen', sum(b.get('likely', False) for b in SPEC['buildings'].values()), '| without an entry', missing)
 
 
 def groups(i, n):
@@ -188,6 +188,16 @@ for r in SPEC['rebuilt']:
     for d in nav['dest']:
         if d['id'] == k:
             d['h'] = round(r['eaves'] + r.get('rise', 0), 1)
+i = b64(cc['i'], '<u4' if cc['wide'] else '<u2').reshape(-1, 3)
+low = [plan[r['building']].buffer(.8, join_style=2) for r in SPEC['rebuilt'] if r.get('lower')]     # lower than in the city model, so the old walls near the start go as well
+if low:
+    q = b64(cc['p'], '<i2').reshape(-1, 3) * (cc.get('ps') or .02)
+    c = inside(q, b64(cc['n'], 'i1').reshape(-1, 3), i)
+    root = groups(i, len(q))[i[:, 0]]
+    cut = np.any([contains_xy(g, c[:, 0], c[:, 1]) for g in low], axis=0)
+    i = i[~np.isin(root, root[cut])]
+    cc['i'] = base64.b64encode(i.astype('<u4' if cc['wide'] else '<u2').tobytes()).decode()
+    json.dump(core, open(core_path, 'w'), separators=(',', ':'), ensure_ascii=False)
 around, B = read_bin(f'{CAMPUS}/around.bin')            # holds a colour for every corner of campus.bin, so it is cut and extended the same way
 before = after = 0
 for part in range(head['parts']):

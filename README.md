@@ -31,7 +31,7 @@ Unofficial student project. Not affiliated with KIT. No KIT logo is used.
 | Routes | 4,676 routes from 28 buildings to all others are tested; none enters a building |
 | Walkable ground | 62 hectares inside the campus outline |
 | Detailed 3D | InformatiKOM forecourt; the route InformatiKOM → Audimax in simpler detail |
-| Building fronts | 111 of the 166 numbered buildings follow open photos or map entries (colours, storeys, kind of windows). 48 have no open source yet and stay plain on purpose: here your photos help most |
+| Building fronts | 120 of the 166 numbered buildings follow open photos or map entries (colours, storeys, kind of windows). 39 have no open photo yet and show a likely front, worked out from the aerial photo and the buildings next to them (`"likely": true` in `data/campus_fronts.json`): here your photos help most |
 | Surroundings | About 600 houses beyond the campus edge with real heights and roofs, streets, woods and the palace |
 | Campus elements | 565 lamps, 126 benches, 98 bins, 77 bike stands with about 900 parked bikes, picnic tables and flag poles, each where OpenStreetMap has it |
 | Edges | Both junctions on the Adenauerring checked against open street photos (footbridge, Durlacher Tor) |

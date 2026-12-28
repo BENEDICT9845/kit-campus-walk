@@ -4,6 +4,7 @@
 
 - Compared with KIT's interactive campus plan: 30.80 added, 01.90 has its full size, the entrance hall belongs to 01.12.
 - 19 more entrances. The signs of the Studentenhaus, Chemie-Turm III and others now stand at the entrance and no longer on another side.
+- The last 48 plain buildings have a front: 9 follow open photos, 39 are likely ones worked out from the aerial photo and their neighbours, and are marked as such in the data. 10.88 and 10.89 are as low as they really are.
 - Search also finds what is inside a building: student councils, libraries, cafés, service desks and some institutes.
 
 ## 0.5 (28 December 2026)
