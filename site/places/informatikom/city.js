@@ -180,33 +180,25 @@ void main(){
     w=win(st,cell,vec2(0.52,0.46));
   }
   else if(k<9.5){base=vec3(0.56,0.54,0.50);cell=vec2(2.4,4.0);w=H>5.?win(st,cell,vec2(0.84,0.56)):0.;}
-  else if(k<10.5){                      // Mensa extension (1989): banded brick, square windows in magenta frames
-    float bnd=fract(v/1.2);base=mix(vec3(0.33,0.17,0.135),vec3(0.42,0.26,0.20),step(0.34,bnd));
-    base=mix(base,vec3(0.33,0.15,0.13),bw(bnd,0.30,0.38,fwidth(v)/1.2));
-    vec2 bq=vec2(u/0.25+0.5*floor(v/0.0833),v/0.0833);float jf=1.-smoothstep(0.15,0.5,max(fwidth(bq.x),fwidth(bq.y)));
-    base*=1.-0.2*jf*max(step(0.90,fract(bq.y)),step(0.955,fract(bq.x)));
-    cell=vec2(3.6,3.9);vec2 g=st-vec2(0.9,0.75);vec2 f=fract(g/cell);float fx=fwidth(g.x)/cell.x,fy=fwidth(g.y)/cell.y;
-    float on=step(0.75,v)*step(v,10.6);
-    float outer=bw(f.x,0.24,0.76,fx)*bw(f.y,0.24,0.72,fy)*on,inner=bw(f.x,0.275,0.725,fx)*bw(f.y,0.27,0.69,fy)*on;
-    float cross=max(bw(f.x,0.485,0.515,fx),bw(f.y,0.465,0.495,fy))*(1.-smoothstep(0.02,0.08,fx));
-    base=mix(base,vec3(0.47,0.075,0.27),max(outer-inner,inner*cross));w=inner*(1.-cross);
-    w=mix(w,0.2*on,smoothstep(0.4,1.0,max(fx,fy)));
-  }
   else if(k<11.5){                      // Mensa hall (1962): pale panels over a glazed ground floor  [fronts approximate]
     base=vec3(0.76,0.76,0.74);cell=vec2(2.4,3.4);vec2 g=vec2(u,v);
     if(v<3.5){vec2 f=fract(g/vec2(2.4,3.5));float fx=fwidth(u)/2.4;w=bw(f.x,0.04,0.96,fx)*bw(v,0.35,3.25,0.03);base=vec3(0.30,0.31,0.32);}
     else{base=mix(base,vec3(0.70,0.70,0.69),step(0.5,fract(u/1.2))*0.35);float fy=fwidth(v);w=bw(v,4.7,6.9,fy)*bw(fract(u/2.4),0.05,0.95,fwidth(u)/2.4);}
   }
-  else if(k<12.5){                      // 30.95 Audimax: pale drum with small square windows, glazed foyer under the canopy  [approximate]
-    base=vec3(0.80,0.80,0.78);cell=vec2(1.5,4.4);
-    vec2 dc=vP.xz-vec2(-62.,-105.);float rd=length(dc);
-    if(abs(rd-19.)<2.2){float ua=atan(dc.y,dc.x)*19.;vec2 g=vec2(ua,v);cell=vec2(3.3,3.1);vec2 f=fract((g-vec2(0.,4.2))/cell);
-      float fx=fwidth(ua)/cell.x,fy=fwidth(v)/cell.y;
-      w=bw(f.x,0.32,0.68,fx)*bw(f.y,0.2,0.6,fy)*step(4.2,v)*step(v,10.4);
-      base*=1.-0.10*bw(fract(v/3.1),0.0,0.03,fwidth(v)/3.1);}
-    else if(v<4.5&&(N.z>0.6||N.x>0.6)){vec2 f=fract(vec2(u/1.5,v/4.5));float fx=fwidth(u)/1.5;
-      w=bw(f.x,0.04,0.96,fx)*bw(v,0.12,4.3,0.03)*(1.-bw(v,2.42,2.52,0.02)*(1.-smoothstep(0.02,0.08,fx)));base=vec3(0.22,0.23,0.24);}
-    else{base*=1.-0.06*step(0.5,fract(u/3.0));}
+  else if(k<12.5){                      // 30.95 Audimax: white drum, glass foyer up to the canopy, metal slats above it (photo of 2009, aerial photo)
+    vec2 dc=vP.xz-vec2(-61.9,-105.);float rd=length(dc);
+    if(abs(rd-18.7)<0.5&&(H>12.||dc.y<0.)){
+      float an=mod(degrees(atan(dc.y,dc.x)),360.),m=radians(an)*18.8,px=fwidth(vP.x)+fwidth(vP.z)+0.001;base=vec3(0.84,0.84,0.82);cell=vec2(4.7,9.);
+      base*=1.-0.10*bw(fract(m/4.69),0.,0.01,px/4.69)*(1.-smoothstep(0.1,0.4,px))-0.06*bw(v,7.45,7.5,0.03);
+      float q=(m-48.96)/4.69;w=bw(fract(q),0.,0.6,px/4.69)*step(0.,q)*step(q,4.)*bw(v,0.1,7.2,0.03);                       // tall windows to the south-west
+      float b=bw(fract(q/0.6*3.),0.,0.05,px)+bw(fract(v/2.4),0.,0.035,fwidth(v)/2.4);base=mix(base,vec3(0.10,0.14,0.14),w);w*=1.-min(b,1.);
+      base=mix(base,vec3(0.05),bw(fract((an-74.)/4.4),0.1,0.8,px*0.3)*step(74.,an)*step(an,87.2)*bw(v,11.7,12.5,0.03));}   // three vents
+    else{
+      float px=fwidth(u)+0.0005,f=u/1.65,post=1.-bw(fract(f),0.022,0.978,px/1.65),thick=1.-bw(fract(f*0.2),0.012,0.988,px/8.25);cell=vec2(1.65,2.1);
+      float bar=max(max(bw(v,2.62,2.72,0.02),bw(v,4.74,4.82,0.02)),bw(v,6.4,6.47,0.02));post=mix(post,0.05,smoothstep(0.05,0.3,px/1.65));
+      base=vec3(0.13,0.14,0.145);w=bw(v,0.08,7.95,0.03)*(1.-max(max(post,thick),bar*(1.-smoothstep(0.1,0.5,px))));
+      if(v>8.05){w=0.;base=vec3(0.17,0.18,0.185);float sl=(v-9.1)/0.27;                                          // closed band, then five slats
+        if(v>9.1)base=mix(vec3(0.045),vec3(0.27,0.28,0.285),mix(bw(fract(sl),0.18,0.92,fwidth(sl)),0.7,smoothstep(0.4,1.,fwidth(sl))));base*=1.-0.3*thick;}}
   }
   else if(k<13.5){                      // dark metal-clad institute blocks with ribbon windows
     base=vec3(0.115,0.12,0.125)*(0.9+0.2*step(0.5,fract(u/0.9)));cell=vec2(1.3,3.7);vec2 g=st-vec2(0.,1.0);
@@ -214,17 +206,15 @@ void main(){
     w=band*bw(fract(g.x/cell.x),0.05,0.95,fwidth(g.x)/cell.x)*step(1.0,v)*step(v,H-0.8)*0.9;
     w=mix(w,0.4*band*step(1.0,v)*step(v,H-0.8),smoothstep(0.4,1.0,fwidth(g.x)/cell.x));
   }
-  else if(k<14.5){                      // Studentenhaus entrance hall: white render, three arched glass doors in the middle of the south front
-    base=v<0.5?vec3(0.50,0.47,0.42):vec3(0.84,0.83,0.79);cell=vec2(3.5,6.);
-    if(N.z>0.7&&W>18.){float du=u-W*0.5;float q=du/3.5+1.5;float f=fract(q)-0.5;float inr=step(0.,q)*step(q,3.);
-      float ax=abs(f)*3.5;float top=3.0+sqrt(max(1.15*1.15-ax*ax,0.));
-      float door=step(ax,1.15)*step(v,top)*step(0.05,v)*inr;float fr=door*(1.-step(ax,1.02)*step(v,top-0.13));
-      float mull=door*max(step(abs(ax-0.0),0.04),bw(v,2.95,3.05,0.01));
-      base=mix(base,vec3(0.36,0.42,0.44),max(fr,mull));w=door*(1.-max(fr,mull));cell=vec2(3.5,9.);
-      float sgn=bw(v,4.55,4.95,0.02)*step(abs(du),4.6);base=mix(base,vec3(0.80,0.79,0.75),sgn);
-      // tall narrow windows left and right of the entrance
-      float sd=(abs(du)-6.4)/3.7,sx=fract(sd),sw=step(0.,sd)*step(abs(du),min(W*0.5-0.8,17.)),ex=fwidth(u)/3.7;base=mix(base,vec3(0.36,0.36,0.34),sw*bw(sx,0.,0.42,ex)*bw(v,0.45,3.75,0.03));w=max(w,sw*bw(sx,0.055,0.365,ex)*bw(v,0.62,3.58,0.03));}
-    else{vec2 g=st-vec2(0.8,1.0);cell=vec2(3.2,6.);w=bw(fract(g.x/cell.x),0.3,0.7,fwidth(g.x)/cell.x)*bw(v,1.0,3.4,0.03);}
+  else if(k<14.5){                      // Studentenhaus entrance hall: white render, glass porch with three double doors, tall windows (photos of 2013)
+    base=v<0.35?vec3(0.50,0.49,0.46):vec3(0.84,0.82,0.76);cell=vec2(2.64,9.);float px=fwidth(u)+0.0005,south=step(0.7,N.z)*step(18.,W),du=u-W*0.5,ad=abs(du);
+    float sx,on;if(south>0.5){float q=(ad-5.9)/2.63+0.5;sx=(fract(q)-0.5)*2.63;on=step(0.,q)*step(q,3.);}else{float n=max(1.,floor((W-1.)/2.9)),q=(u-0.5)/((W-1.)/n);sx=(fract(q)-0.5)*(W-1.)/n;on=step(0.,q)*step(q,n);}
+    base=mix(base,vec3(0.42,0.415,0.40),on*bw(abs(sx),-1.,0.69,px)*bw(v,0.3,2.76,0.02));
+    w=on*bw(abs(sx),-1.,0.53,px)*bw(v,0.48,2.6,0.02);float b=w*bw(abs(sx),-1.,0.05,px);base=mix(base,vec3(0.33,0.36,0.39),b);w-=b;
+    if(south>0.5){float edge=ad<2.3?6.:(ad<4.6?5.3:4.72);base=mix(base,vec3(0.40,0.39,0.37),bw(v,edge-0.1,edge,0.015));base*=1.-0.25*bw(v,edge-0.2,edge-0.1,0.03);
+      if(ad<4.2&&v<3.55){float q=du/2.64+1.5,f=(fract(q)-0.5)*2.64,af=abs(f),dr=step(af,1.)*step(0.,q)*step(q,3.),arch=step(length(vec2(af,max(0.,v-2.35))),0.86);
+        float fm=max(max(step(3.33,v),step(4.08,ad)),dr*max(step(0.93,af),max(step(af,0.05)*step(v,2.3),max(bw(v,2.24,2.36,0.015),bw(v,1.05,1.12,0.015)))));
+        base=mix(vec3(0.62,0.62,0.58),vec3(0.30,0.375,0.40),fm);w=(1.-fm)*mix(0.35,mix(0.55,1.,arch),dr);}}
   }
   else if(k>19.5&&k<20.5){              // high-rise west of Durlacher Tor: pale front, salmon panels between the window bands
     base=mix(vec3(0.80,0.78,0.74),vec3(0.74,0.50,0.43),bw(fract(u/3.3),0.12,0.88,fwidth(u)/3.3)*bw(fract((v-1.2)/3.05),0.48,0.98,fwidth(v)/3.05));

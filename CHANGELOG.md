@@ -6,6 +6,8 @@
 - Smooth on phones: shadows, tree detail and the wider campus are now prepared in small pieces over many frames. Before, a long route preview redrew all shadows 144 times, each time in a single frame. Trees dissolve between detail levels instead of jumping.
 - Beyond the campus edge you now see where you are: 595 real houses with their heights and roofs, the palace, streets with tram tracks and kerbs, parked cars, street name signs, hedges, and the woods as woods. The mist at the edge is only knee-high.
 - The campus buildings look like themselves: red sandstone for the main building on Kaiserstraße, yellow brick, white bands, glass towers. 102 of the 142 numbered buildings follow open photos or map entries; 38 have no open source and stay plain on purpose.
+- The middle of the campus was compared with the aerial photo and open photos, and corrected: the Audimax (white drum, glass foyer, high canopy that you can walk under, revolving doors), the entrance of the Studentenhaus with its lettering, the ochre brick wings of the Mensa, the containers on the Forum, the sculpture "Triade".
+- Forum: the open lawn has no invented trees any more; red paving at the chemistry towers, the white stone grid at the Altes Stadion, low concrete walls, bike stands and white globe lamps are where they really are.
 - Corrected heights: the main building (3 storeys), the mechanical engineering tower (31 m instead of 5 m), the new white building next to it, and the low halls behind them.
 - Lawns and groves on the Schlossplatz are green instead of paved.
 - Distant trees are flat pictures of the 3D trees, so most views draw fewer triangles than before.
@@ -14,6 +16,8 @@
 - "Change look": six looks for your walking person. More can be added in `site/looks.js`. The choice stays on your device.
 - A bicycle: 25 km/h, pedals, leans into turns and slows down in front of the destination. Routes by bike avoid steps where they can, and times are for riding. On a phone, pull the stick far out to run.
 - Now and then somebody who comes towards you waves. Pigeons on the ground fly off when you come close.
+- Shadows are prepared in slightly smaller pieces, so frames stay as even as before with more trees in view.
+- Fixed: `wide/ground.py` treated buildings with their own fronts as open ground when it was run again.
 - Fixed: backpacks and bodies of people passing close by were torn into spikes.
 
 ## 0.4 (27 December 2026): open ground and honest doors

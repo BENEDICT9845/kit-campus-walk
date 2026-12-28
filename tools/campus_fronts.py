@@ -136,7 +136,8 @@ class Block:
         q = [np.array(self.p[k]) for k in (a, b, c)]
         self.i += [a, b, c] if np.dot(np.cross(q[1] - q[0], q[2] - q[0]), self.n[a]) > 0 else [a, c, b]
 
-    def house(self, g, eaves, rise, inset, k):
+    def house(self, g, eaves, rise, inset, k, style=None):
+        wall, roof = style or (64 + k, 160 + k)
         ring = np.array(g.exterior.coords)[:-1]
         if not g.exterior.is_ccw:
             ring = ring[::-1]
@@ -145,7 +146,7 @@ class Block:
             w = float(np.hypot(*d))
             if w < .05:
                 continue
-            f = self.face([(a[0], 0, a[1]), (b[0], 0, b[1]), (b[0], eaves, b[1]), (a[0], eaves, a[1])], (d[1] / w, 0, -d[0] / w), [(0, w), (w, w), (w, w), (0, w)], (64 + k, min(255, round(eaves * 4))))
+            f = self.face([(a[0], 0, a[1]), (b[0], 0, b[1]), (b[0], eaves, b[1]), (a[0], eaves, a[1])], (d[1] / w, 0, -d[0] / w), [(0, w), (w, w), (w, w), (0, w)], (wall, min(255, round(eaves * 4))))
             self.tri(f, f + 1, f + 2)
             self.tri(f, f + 2, f + 3)
         cap = g.buffer(-inset, join_style=2).simplify(.3) if rise else g
@@ -159,7 +160,7 @@ class Block:
                 if np.linalg.norm(n) < 1e-6:
                     continue
                 n = n / np.linalg.norm(n) * (1 if n[1] > 0 else -1)
-                f = self.face(v, tuple(n), [(0, 0)] * 3, (160 + k, min(255, round(eaves * 4))))
+                f = self.face(v, tuple(n), [(0, 0)] * 3, (roof, min(255, round(eaves * 4))))
                 self.tri(f, f + 1, f + 2)
 
 
@@ -177,13 +178,13 @@ new = Block()
 gone, above = [], {}
 for r in SPEC['rebuilt']:
     k = r['building']
-    area = Polygon(r['outline']) if 'outline' in r else plan[k]
+    area = Point(r['round'][:2]).buffer(r['round'][2], quad_segs=11) if 'round' in r else Polygon(r['outline']) if 'outline' in r else plan[k]
     gone.append(area.buffer(.8, join_style=2))
     if 'clear' in r:                                   # old walls of a building that has a new shape
         gone.append(Polygon(r['clear']))
-        above[len(gone) - 1] = r['clear_above']
-    for q in polygons(area.simplify(.25)):
-        new.house(q, r['eaves'], r.get('rise', 0), r.get('inset', 5), code[k])
+        above[len(gone) - 1] = r.get('clear_above', -1)
+    for q in polygons(area if 'round' in r else area.simplify(.25)):
+        new.house(q, r['eaves'], r.get('rise', 0), r.get('inset', 5), code.get(k, 0), r.get('style'))     # style: codes of a front that city.js draws by hand
     for d in nav['dest']:
         if d['id'] == k:
             d['h'] = round(r['eaves'] + r.get('rise', 0), 1)

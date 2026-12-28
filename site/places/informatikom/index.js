@@ -9,7 +9,7 @@ import { createNav } from '../../engine/nav.js';
 import { applyData } from '../../engine/doors.js';
 import { createGuide, edgeMarks } from '../../engine/guide.js';
 import { createSigns } from '../../engine/signs.js';
-import { buildAudimax } from '../campus/audimax.js';
+import { buildCentre, STANDS } from '../campus/centre.js';
 import { buildProps } from '../campus/props.js';
 import { buildAround, drawInView } from '../campus/around.js';
 import { buildGround, contactShadows } from './ground.js';
@@ -21,9 +21,9 @@ import { grassCards } from './plants.js';
 
 export const info = {
   title: 'KIT Campus Süd',
-  files: { data: ['places/informatikom/data.json', 249123], far: ['places/informatikom/far.webp', 410042], nav: ['places/campus/nav.json', 77522], area: ['places/campus/area.json', 60959],
-    bin: ['places/campus/campus.bin', 820646, ['places/campus/campus.binz', 315638]], wide: ['places/campus/wide.webp', 312412], mask: ['places/campus/mask.webp', 112074],
-    around: ['places/campus/around.bin', 746948, ['places/campus/around.binz', 255741]], aroundPhoto: ['places/campus/around.webp', 111834] },
+  files: { data: ['places/informatikom/data.json', 249171], far: ['places/informatikom/far.webp', 410042], nav: ['places/campus/nav.json', 77522], area: ['places/campus/area.json', 61742],
+    bin: ['places/campus/campus.bin', 795682, ['places/campus/campus.binz', 306594]], wide: ['places/campus/wide.webp', 312412], mask: ['places/campus/mask.webp', 112074],
+    around: ['places/campus/around.bin', 741808, ['places/campus/around.binz', 255691]], aroundPhoto: ['places/campus/around.webp', 111834] },
   // start: where the reference photo "A" was taken, looking at the entrance
   start: { x: 137, z: 100, bearing: 22 * Math.PI / 180, pitch: 0.09 },
   eye: 1.65,
@@ -135,7 +135,7 @@ export async function build(ctx, step) {
         forest.update(st.x, st.z); if (forest2) forest2.update(st.x, st.z);
         far.x = near.x = st.x; far.z = near.z = st.z; sh.now(); return;
       }
-      if (sh.busy) sh.step(Math.max(12000, Math.min(40000, 230000 - gl.info.render.triangles)));      // smaller slices where the view itself is already heavy
+      if (sh.busy) sh.step(Math.max(12000, Math.min(30000, 200000 - gl.info.render.triangles)));      // smaller slices where the view itself is already heavy
       else if (dn > 20) { const l = Math.min(16, v * 2) / (v || 1); sh.start(0, st.x + st.vx * l, st.z + st.vz * l); }          // ahead of the visitor
       else if (df > 80) { const l = Math.min(60, v * 6) / (v || 1); sh.start(1, st.x + st.vx * l, st.z + st.vz * l); }
       if (!sh.holdTrees) { const f = forest2 && turn++ % 2 ? forest2 : forest; f.step(st.x, st.z, v); }
@@ -155,7 +155,7 @@ export async function build(ctx, step) {
         const m = buildCity(null, far, part); m.name = 'city-wide-' + i; cities['city' + i] = m; await drawInView(m, 1e9, bin.ps); await add(m);
         for (let a = 0; a < part.i.length; a += 24000) { for (const w of wallSegments({ ...part, i: part.i.subarray(a, a + 24000), wide: true })) walls.push(w); await pause(); }
       }
-      const aud = buildAudimax(); await add(aud.mesh); posts.push(...aud.posts);
+      const centre = buildCentre(area.low || []); for (const m of centre.meshes) await add(m); posts.push(...centre.posts); walls.push(...centre.walls);
       walker.setWalls(walls); await pause();
       const tr = bin.tr, more = [];
       for (let i = 0; i < tr.length; i += 5) { const kind = tr[i + 4], s = (i * 7919 % 500) / 500, t = tints[kind]; more.push({ x: tr[i] / 10, z: tr[i + 1] / 10, h: tr[i + 2] / 10, r: tr[i + 3] / 10, kind, rot: s * 6.283, tint: [t[0] * (0.9 + s * 0.2), t[1] * (0.92 + ((i * 31) % 10) * 0.016), t[2] * (0.85 + s * 0.3)] }); }
@@ -163,7 +163,7 @@ export async function build(ctx, step) {
       const f2 = await buildForestDynamic(more, species, mats, { cap: [24, 80], r: [24, 54, 130, 300], pause }); f2.group.updateMatrixWorld(true); scene.add(f2.group);
       for (const m of f2.group.children) { warm(m); await pause(); }
       f2.update(walker.st.x, walker.st.z); forest2 = f2; await pause();
-      if (bin.pr) { const p = await buildProps(bin.pr, pause); p.group.updateMatrixWorld(true); scene.add(p.group); for (const m of p.group.children) { warm(m); await pause(); } props = p; posts.push(...p.posts); props.update(walker.st.x, walker.st.z); }
+      if (bin.pr) { const p = await buildProps([...bin.pr, ...STANDS], pause); p.group.updateMatrixWorld(true); scene.add(p.group); for (const m of p.group.children) { warm(m); await pause(); } props = p; posts.push(...p.posts); props.update(walker.st.x, walker.st.z); }
       const drawn = async () => { while (sh.busy) { sh.step(20000); await pause(); } };
       await drawn(); for (const i of [1, 0]) { sh.start(i, walker.st.x, walker.st.z); await drawn(); }
       // beyond the campus edge: houses, streets, woods; and flat pictures instead of the most distant 3D trees

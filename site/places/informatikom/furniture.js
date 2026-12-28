@@ -45,6 +45,8 @@ function atlas() {
     c.fillStyle = '#f2f2ee'; c.fillRect(0, 320, 120, 170); c.fillStyle = '#2b5fa8'; c.fillRect(0, 320, 120, 26); c.fillStyle = '#888'; for (let i = 0; i < 9; i++) c.fillRect(10, 358 + i * 14, 60 + (i * 37 % 40), 5);
     // flat white, for plain parts drawn with the same material
     c.fillStyle = '#fff'; c.fillRect(140, 330, 80, 80);
+    // lettering over the entrance of the Studentenhaus
+    c.fillStyle = '#4a5156'; c.font = '700 40px system-ui,Arial,sans-serif'; c.save(); c.translate(386, 482); c.scale(Math.min(1, 240 / c.measureText('STUDENTENHAUS').width), 1); c.fillText('STUDENTENHAUS', 0, 0); c.restore();
   }, { aniso: 4 });
 }
 const UVR = (x, y, w, h) => { const u0 = x / 512, u1 = (x + w) / 512, v0 = 1 - (y + h) / 512, v1 = 1 - y / 512; return [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]; };
@@ -211,6 +213,7 @@ export function buildFurniture(data) {
   car(B, 112.3, 57.6, 0.05, hex('#eeeeec')); car(B, 112.0, 63.0, 0.04, hex('#dfe1e3')); car(B, 111.3, 150, 3.2, hex('#f1f1ee'), true); car(B, 125.6, 150, 0.1, hex('#c8ccd0'));
   for (const [x, z] of [[112.3, 57.6], [112.0, 63.0]]) blobs.push([x, z, 1.15, 2.4, 0, 0.6]);
 
+  S.quad([65.96, 3.74, 67.14], [70.44, 3.74, 67.47], [70.44, 4.5, 67.47], [65.96, 4.5, 67.14], [1, 1, 1, 1], UVR(262, 460, 248, 44));
   // hedges in front of the Studentenhaus and along the library forecourt
   const hedge = (x0, z0, x1, z1, w, h) => { const n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / 1.6)); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, k = 0.8 + r() * 0.35, g = [0.14 * k, 0.24 * k, 0.08 * k, 0.9]; B.box(x0 + (x1 - x0) * t, h / 2 * (0.94 + r() * 0.12), z0 + (z1 - z0) * t, w * (0.9 + r() * 0.2), h * (0.94 + r() * 0.12), Math.hypot(x1 - x0, z1 - z0) / n * 1.06, g, Math.atan2(x1 - x0, z1 - z0), 1); } };
   hedge(99.6, 20, 98.8, 44, 1.5, 1.5); hedge(98.6, 47, 98.0, 63.5, 1.5, 1.5); hedge(96.5, 66, 94.5, 69, 1.4, 1.3);

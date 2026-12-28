@@ -8,6 +8,7 @@
 #   links    [node, node, x, z, x, z ...] ways around those buildings over open ground
 #   ends     {building: [x, z]} where a route ends if the door is unknown or cannot be reached: a corner or path next to it
 #   exits    [x, z, dx, dz] where a mapped path leaves the outline: marked with a bar on the ground
+#   low      [height, width, x, z, x, z ...] low walls in the middle of the campus, from data/centre.json
 #   edges    number of path pieces in the nav.json this was made from (a check compares it)
 import base64, heapq, json, math, os, struct
 from collections import defaultdict
@@ -33,13 +34,17 @@ def b64(s, t):
 def wall_lines(p, s, i, scale):
     """Bottom edges of wall triangles as [ax, az, bx, bz, height]; the same rule as wallSegments() in the app."""
     p, s, i = p.reshape(-1, 3) * scale, s.reshape(-1, 2), i.reshape(-1, 3)
-    i = i[s[i[:, 0], 0] <= 31]
+    code = s[i[:, 0], 0]
+    i = i[(code <= 31) | (code >= 64) & (code <= 159)]                  # walls, not roofs (codes: see city.js)
     out = []
     for e in range(3):
         a, b = p[i[:, e]], p[i[:, (e + 1) % 3]]
         m = (a[:, 1] < .6) & (b[:, 1] < .6) & (np.hypot(a[:, 0] - b[:, 0], a[:, 2] - b[:, 2]) > .05)
         out.append(np.c_[a[m][:, [0, 2]], b[m][:, [0, 2]], s[i[:, 0], 1][m] / 4])
     return np.vstack(out)
+
+
+LOW = json.load(open(f'{ROOT}/data/centre.json'))['walls']
 
 
 def load_walls():
@@ -51,7 +56,8 @@ def load_walls():
     arr = lambda k: np.frombuffer(raw, head['arrays'][k][0], head['arrays'][k][2], 4 + n + head['arrays'][k][1])
     parts += [wall_lines(arr(f'cp{k}'), arr(f'cs{k}'), arr(f'ci{k}'), head['ps']) for k in range(head['parts'])]
     own = np.array(json.load(open(f'{ROOT}/ref/informatikom_walls.json'))['walls'])
-    return np.vstack(parts + [np.c_[own, np.full(len(own), 8.)]])
+    low = np.array([[*a, *b, w['height']] for w in LOW for a, b in zip(w['line'], w['line'][1:])])
+    return np.vstack(parts + [np.c_[own, np.full(len(own), 8.)], low])
 
 
 def polygons(g):
@@ -309,7 +315,8 @@ ring = [dm(v) for q in list(rim.coords)[:-1] for v in q]
 out = dict(edges=len(E), outline=ring, cut=cut,
            links=[[int(a), int(b)] + [dm(v) for q in way[1:-1] for v in q] for a, b, way in links],
            ends={i: [dm(a), dm(b)] for i, (a, b) in ends.items()}, ground=ground,
-           exits=[[dm(a), dm(b), round(c, 2), round(d, 2)] for a, b, c, d in exits])
+           exits=[[dm(a), dm(b), round(c, 2), round(d, 2)] for a, b, c, d in exits],
+           low=[[dm(w['height']), dm(w['width'])] + [dm(v) for q in w['line'] for v in q] for w in LOW])
 path = f'{PLACES}/campus/area.json'
 json.dump(out, open(path, 'w'), separators=(',', ':'))
 print('area.json', os.path.getsize(path), 'bytes')

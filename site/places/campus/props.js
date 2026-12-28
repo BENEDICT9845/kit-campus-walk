@@ -7,7 +7,7 @@ import { solidMaterial, decalMaterial } from '../../engine/shade.js';
 import { paint } from '../../engine/tex.js';
 
 const CELL = 128, SHOW = 230;
-const GALV = hex('#8f979a'), GREEN = hex('#5f7d6e'), WOOD = hex('#8a6a4a'), DARK = hex('#2b2f33'), STEEL = hex('#7d8588');
+const GREY = hex('#4d5357'), GLOBE = hex('#f4f4f0'), GALV = hex('#8f979a'), GREEN = hex('#5f7d6e'), WOOD = hex('#8a6a4a'), DARK = hex('#2b2f33'), STEEL = hex('#7d8588');
 const BIKES = ['#c9cbc9', '#23262a', '#7a2622', '#2a3f66', '#2f5a44', '#d8d4c8', '#1c1d1f', '#b8892c', '#3a6f8a', '#54585e'].map(h => hex(h));
 
 // one bike from the side, pale frame so that the colour of each bike can be mixed in
@@ -26,6 +26,8 @@ function lamp(B, x, z, road, rot) {
   if (road) {                                     // tall road lamp with its head over the carriageway
     const a = rot * Math.PI / 180, dx = Math.sin(a), dz = -Math.cos(a), h = 8.2;
     B.cyl(x, 0, z, h, 0.09, 0.05, 6, GALV, 0); B.box(x + dx * 0.45, h, z + dz * 0.45, 0.24, 0.08, 1.0, hex('#9ba2a5'), -a);
+  } else if (x > -200 && x < 112 && z > -130 && z < 112) {   // around the Forum and the library: white globe on a grey mast, 3.6 m (photos of 2009 to 2013)
+    B.cyl(x, 0, z, 3.2, 0.055, 0.045, 6, GREY, 0); for (const [y0, y1, r0, r1] of [[3.17, 3.27, 0.09, 0.17], [3.27, 3.46, 0.17, 0.17], [3.46, 3.57, 0.17, 0.07]]) B.cyl(x, y0, z, y1, r0, r1, 8, GLOBE, y1 > 3.5 ? 2 : 0);
   } else {                                        // path lamp: slim green mast with a round head
     B.cyl(x, 0, z, 3.9, 0.06, 0.045, 6, GREEN, 0); B.cyl(x, 3.9, z, 4.25, 0.2, 0.26, 8, hex('#e6e8e2'), 0); B.cyl(x, 4.25, z, 4.32, 0.3, 0.05, 8, shadeCol(GREEN, 0.8), 2);
   }

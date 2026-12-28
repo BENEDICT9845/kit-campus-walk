@@ -7,10 +7,20 @@ import { b64 } from '../../engine/load.js';
 
 const VS = /* glsl */`
 varying vec3 vP;
-void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+#if MAT==18
+attribute float aKind;varying float vK;
+#endif
+void main(){
+#if MAT==18
+  vK=aKind;
+#endif
+  vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 
 const FS = /* glsl */`
 varying vec3 vP;
+#if MAT==18
+varying float vK;
+#endif
 uniform sampler2D uFar,uWide,uMask,uAround;uniform vec4 uBox,uAroundBox;
 uniform vec2 uHole[8];
 const vec2 E=vec2(0.9972,0.0747),N=vec2(0.0747,-0.9972);      // building axes: across rows, along rows
@@ -127,6 +137,19 @@ void main(){
   a*=0.86+0.22*n2.g+0.10*(n1.r-0.5);
   a*=1.-0.12*smoothstep(0.6,0.9,texture2D(uNoise,w*0.023+0.61).g);              // large worn areas
   a*=1.-0.45*aaline(dj,0.005,px);
+#elif MAT==18
+  // laid on top by campus/centre.js: red brick forecourt (0), grey stones with a grid of white ones (1), red cycle strip (2),
+  // dark stones (3) and brown-grey stones (4) of the library forecourt
+  vec2 q=vec2(dot(w,E),dot(w,N));
+  float ry=q.y/0.105,ri=floor(ry);float bx=(q.x+mod(ri,2.)*0.105)/0.21,bi=floor(bx);
+  float px=fwidth(q.x)+fwidth(q.y),dj=min(min(fract(bx),1.-fract(bx))*0.21,min(fract(ry),1.-fract(ry))*0.105),t=h1(vec2(bi,ri));
+  if(vK<0.5)a=mix(vec3(0.30,0.145,0.10),vec3(0.40,0.205,0.145),t);
+  else if(vK<1.5){a=mix(vec3(0.215,0.215,0.225),vec3(0.29,0.29,0.295),t);
+    vec2 g=abs(fract((q-vec2(-140.22,-103.74))/vec2(2.93,2.73)+0.5)-0.5)*vec2(2.93,2.73);a=mix(a,vec3(0.60,0.60,0.58),aaline(max(g.x,g.y),0.27,px));}
+  else if(vK<2.5)a=mix(vec3(0.31,0.13,0.10),vec3(0.38,0.17,0.13),t);
+  else if(vK<3.5)a=mix(vec3(0.145,0.14,0.135),vec3(0.20,0.19,0.185),t);
+  else a=mix(vec3(0.34,0.30,0.265),vec3(0.43,0.385,0.345),t);
+  a*=0.86+0.22*n2.g+0.10*(n1.r-0.5);a*=1.-0.4*aaline(dj,0.005,px);
 #elif MAT==17
   // ground under shrubs and trees: dark soil with leaf litter
   a=mix(vec3(0.050,0.045,0.028),vec3(0.11,0.10,0.055),n2.g)*(0.7+0.6*n1.r);
@@ -155,6 +178,9 @@ void main(){
   gl_FragColor=vec4(fin(c,vP),1.);
 }`;
 
+// m: surface type, see the shader
+export const groundMaterial = (m, farTex = null, holes = Array.from({ length: 8 }, () => new T.Vector2(9999, 9999))) => material({ name: 'ground' + m, vs: VS, fs: FS, side: T.DoubleSide, defines: { MAT: m }, uniforms: { uFar: { value: farTex }, uHole: { value: holes } } });
+
 export function buildGround(data, farTex, holes) {
   const g = data.ground, P = b64(g.p, Int16Array), Mt = b64(g.m, Uint8Array), I = b64(g.i, g.wide ? Uint32Array : Uint16Array);
   const group = new T.Group();
@@ -170,8 +196,7 @@ export function buildGround(data, farTex, holes) {
   const hv = []; for (let i = 0; i < 8; i++) hv.push(new T.Vector2(...(holes[i] || [9999, 9999])));
   for (const [m, arr] of byMat) {
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(new Float32Array(arr), 3));
-    const mat = material({ name: 'ground' + m, vs: VS, fs: FS, side: T.DoubleSide, defines: { MAT: m }, uniforms: { uFar: { value: farTex }, uHole: { value: hv } } });
-    const mesh = new T.Mesh(geo, mat); mesh.frustumCulled = false; mesh.userData.noShadow = true; mesh.renderOrder = -5; mesh.name = 'ground' + m;
+    const mesh = new T.Mesh(geo, groundMaterial(m, farTex, hv)); mesh.frustumCulled = false; mesh.userData.noShadow = true; mesh.renderOrder = -5; mesh.name = 'ground' + m;
     group.add(mesh);
   }
   return group;

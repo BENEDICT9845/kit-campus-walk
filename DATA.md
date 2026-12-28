@@ -19,12 +19,13 @@ Notes:
 
 - `site/places/campus/nav.json` and `area.json` (walkable ground, outline, ways around buildings) are derived from OpenStreetMap and are shared under ODbL.
 - Trees are read from the aerial photo (crown detection), not surveyed.
-- Fronts marked "approximate" in the code are not based on photos: Audimax and Mensa hall. Buildings with the look "plain" in `data/campus_fronts.json` have no open photo or map entry that shows them; they are drawn in one neutral style instead of a guess.
+- The Audimax follows a photo of 2009, the entrance hall of the Studentenhaus and the brick wings of the Mensa one of 2013. No open photo shows these sides, so they are approximate: north side of the Audimax, terrace (south), north and kitchen sides of the Mensa hall, west and north sides of the brick wings. The middle of the campus (`data/centre.json`: trees, low walls; paving in `site/places/campus/centre.js`) was read by eye from the LGL aerial photo. Buildings with the look "plain" in `data/campus_fronts.json` have no open photo or map entry that shows them; they are drawn in one neutral style instead of a guess.
 - Window counts, stone joints and shades are drawn to a pattern: the kind of window, the storeys and the colours follow the source, not each single window.
 - The city model has old or missing heights for the main building, buildings 10.12, 10.23, 10.92 to 10.96 and the new white building on Kaiserstraße. Their heights were measured in street photos (about one metre exact) or taken from OpenStreetMap; see "rebuilt" in `data/campus_fronts.json`.
 - Photos on Wikimedia Commons used as visual reference for fronts:
   - [Karlsruhe, Mensa-Studentenhaus -- 2013 -- 5248.jpg](https://commons.wikimedia.org/wiki/File:Karlsruhe,_Mensa-Studentenhaus_--_2013_--_5248.jpg), Dietmar Rabich, CC BY-SA 4.0
   - [Karlsruhe, Mensa-Studentenhaus -- 2013 -- 5250.jpg](https://commons.wikimedia.org/wiki/File:Karlsruhe,_Mensa-Studentenhaus_--_2013_--_5250.jpg), Dietmar Rabich, CC BY-SA 4.0
+  - [Uni Karlsruhe (3244449301).jpg](https://commons.wikimedia.org/wiki/File:Uni_Karlsruhe_(3244449301).jpg), Grzegorz Jereczek from Gdańsk, Poland, CC BY-SA 2.0
   - [Karlsruher Institut für Technologie, Bibliothek, 08.2012 - panoramio.jpg](https://commons.wikimedia.org/wiki/File:Karlsruher_Institut_f%C3%BCr_Technologie,_Bibliothek,_08.2012_-_panoramio.jpg), David M., CC BY 3.0
   - [Karlsruher Institut für Technologie, Forum, 08.2012 - panoramio.jpg](https://commons.wikimedia.org/wiki/File:Karlsruher_Institut_f%C3%BCr_Technologie,_Forum,_08.2012_-_panoramio.jpg), David M., CC BY 3.0
   - [Karlsruher Institut für Technologie, Gebäude 30.45, 08.2012 - panoramio.jpg](https://commons.wikimedia.org/wiki/File:Karlsruher_Institut_f%C3%BCr_Technologie,_Geb%C3%A4ude_30.45,_08.2012_-_panoramio.jpg), David M., CC BY 3.0

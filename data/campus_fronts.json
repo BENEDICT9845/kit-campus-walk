@@ -15,10 +15,14 @@
   "glass-panels": {"wall": "#BFE0DA", "material": "glass", "trim": "#9FC4C2", "base": "#6E7677", "ground": "columns", "ground_height": 3.6, "bay": 3.2, "floor": 3.05, "plinth": 0, "top": 0.8, "window": [0.03, 0.97, 0.34, 0.74], "bars": [1, 0], "extras": ["stair_window"], "end_width": 22, "end_wall": "#B9E2DE"},
   "yellow-brick": {"wall": "#D9B27C", "material": "brick", "trim": "#D5D3CC", "base": "#9A9389", "bay": 3.2, "floor": 3.7, "plinth": 0.4, "top": 0.7, "window": [0.3, 0.7, 0.18, 0.82], "surround": 6, "bars": [1, 2]},
   "tea-house": {"wall": "#DE9C8A", "trim": "#EBC9B4", "base": "#E4D3AE", "bay": 3.0, "floor": 3.4, "plinth": 0.7, "top": 0.5, "window": [0.34, 0.66, 0.16, 0.74], "arch": "all", "surround": 14, "bars": [1, 1], "extras": ["cornice"]},
+  "mensa-brick": {"wall": "#8C6250", "material": "brick", "trim": "#593849", "base": "#4C343F", "bay": 3.75, "floor": 4.1, "plinth": 0.35, "top": 0.75, "window": [0.17, 0.83, 0.1, 0.84], "surround": 12, "bars": [3, 2], "extras": ["courses", "cornice", "dark_frames"]},
   "concrete-white": {"wall": "#E4E3DE", "material": "panels", "trim": "#D4D3CE", "base": "#B9B8B2", "bay": 5.2, "floor": 4.6, "plinth": 0.4, "top": 0.3, "window": [0.4, 0.58, 0.03, 0.97], "bars": [0, 0], "extras": ["dark_frames"]}
  },
  "buildings": {
-  "01.12": {"look": "default", "wall": "#ECEBE6", "trim": "#A3A19B", "base": "#D3D1CA", "bay": 2.6, "floor": 3.75, "plinth": 1.4, "top": 0.6, "window": [0.33, 0.67, 0.22, 0.7], "surround": 13, "bars": [1, 2], "roof": "dormers", "roof_colour": "#7E4A40", "only": [3], "source": "Wikimedia Commons photo, 2013"},
+  "01.12": {"look": "default", "wall": "#ECEBE6", "trim": "#A3A19B", "base": "#D3D1CA", "bay": 2.6, "floor": 3.75, "plinth": 1.4, "top": 0.6, "window": [0.33, 0.67, 0.22, 0.7], "surround": 13, "bars": [1, 2], "roof": "dormers", "roof_colour": "#7F5148", "only": [3], "source": "Wikimedia Commons photo, 2013"},
+  "01.13-forum": {"look": "mensa-brick", "outline": [[-18, -33], [18.8, -31], [18.6, -25], [4.8, -25.5], [3, 6], [16.6, 7], [14.8, 34.4], [-20.5, 32.5]], "source": "Wikimedia Commons photo, 2013 (south side), other sides alike"},
+  "01.13-east": {"look": "mensa-brick", "bay": 2.15, "floor": 3.7, "window": [0.26, 0.76, 0.14, 0.82], "bars": [1, 0], "extras": ["cornice", "dark_frames"], "outline": [[85.3, -19.8], [97.9, -18.8], [97.2, -8], [84.6, -8.9]], "source": "Wikimedia Commons photo, 2013"},
+  "01.13-gate": {"look": "mensa-brick", "ground": "glazed", "ground_height": 3.6, "bay": 4.2, "floor": 8, "window": [0, 0, 0, 0], "outline": [[84.6, -8.9], [95.9, -8.1], [95, 5.9], [83.6, 5]], "source": "Wikimedia Commons photo, 2013"},
   "01.51": {"look": "plain"},
   "01.52": {"look": "plain"},
   "01.53": {"look": "plain"},
@@ -123,6 +127,7 @@
   "30.90": {"look": "plain", "wall": "#E6E2D4", "source": "Panoramax street photo, Sep 2024"},
   "30.91": {"look": "plain", "wall": "#D9CFB4", "roof": "photo", "source": "Panoramax street photo, Sep 2024"},
   "30.93": {"look": "plain"},
+  "forum-containers": {"look": "ribbon-white", "wall": "#DCE0E0", "material": "panels", "trim": "#B9C0C2", "base": "#A9AFB0", "bay": 2.45, "floor": 2.9, "plinth": 0.2, "top": 0.2, "window": [0.2, 0.8, 0.36, 0.78], "bars": [1, 0], "outline": [[-56, -24.2], [-25, -22], [-25.6, -15], [-49, -15], [-56, -17]], "source": "aerial photo, 2026"},
   "30.96": {"look": "default", "wall": "#BAB9B2", "material": "panels", "base": "#ABAAA3", "bay": 1.7, "floor": 3.9, "window": [0.05, 0.95, 0.5, 0.86], "bars": [0, 0], "extras": ["dark_frames"], "source": "Panoramax street photo, Sep 2024"},
   "40.02": {"look": "default", "wall": "#ECECE8", "base": "#C9C8C2", "bay": 3.0, "floor": 4.2, "window": [0.06, 0.94, 0.45, 0.9], "bars": [2, 1], "source": "Panoramax street photo, Jul 2025"},
   "40.04": {"look": "plain"},
@@ -166,6 +171,12 @@
   "student-houses-2": {"look": "guard-house", "wall": "#ECEBE4", "trim": "#A6A9A2", "base": "#CFCCC2", "bay": 3.1, "floor": 3.6, "plinth": 1.3, "surround": 0, "roof": "dormers", "roof_colour": "#9C5C49", "outline": [[-568.3, -75.6], [-499.4, -41], [-526, 3], [-536.6, -3.4], [-516.6, -36], [-574, -64.2]], "source": "Panoramax street photo, Sep 2024"}
  },
  "rebuilt": [
+  {"building": "30.95", "outline": [[-76.6, -75.9], [-34, -72.9], [-31.9, -105.1], [-39.6, -105.6], [-43.4, -104.0], [-43.8, -101.0], [-44.7, -98.1], [-46.1, -95.4], [-47.9, -93.0], [-50.0, -90.8], [-52.5, -89.1], [-55.2, -87.8], [-58.1, -86.9], [-61.1, -86.5], [-64.2, -86.6], [-71.3, -82.7]], "eaves": 10.4, "style": [12, 44], "clear": [[-84, -126], [-39.3, -126], [-39.3, -112.8], [-26, -112.8], [-26, -71], [-84, -71]]},
+  {"building": "30.95", "round": [-61.9, -105, 18.8], "eaves": 13.9, "style": [12, 44]},
+  {"building": "30.96", "outline": [[-38.8, -139.4], [-31.2, -142.4], [-31.5, -128.4], [-30.2, -128.2], [-31, -112.4], [-37.8, -113], [-37, -129], [-38.8, -129]], "eaves": 8.6, "clear": [[-40, -146], [-22, -146], [-25.5, -112], [-39, -112]]},
+  {"building": "01.13-gate", "eaves": 6.2},
+  {"building": "01.13-east", "eaves": 8, "clear": [[82, -21], [99.5, -20.5], [98.5, 17.5], [81.5, 16.5]]},
+  {"building": "01.13-east", "outline": [[83.6, 5], [96.3, 5.9], [95.6, 16.6], [82.8, 15.7]], "eaves": 8},
   {"building": "10.11", "outline": [[-369.4, 265.2], [-366.4, 265.4], [-367.2, 278.5], [-251.2, 285.6], [-250.5, 271.0], [-315.3, 268.5], [-315, 261.4], [-327.2, 260.7], [-327.6, 266.8], [-353, 265.2], [-352.7, 259.9], [-368.9, 258]], "eaves": 14.5, "rise": 3.8, "inset": 6},
   {"building": "10.11-portal", "eaves": 17.6},
   {"building": "10.11-aula", "outline": [[-266.5, 272.5], [-250.6, 272.5], [-250.7, 256.7], [-251.9, 256.6], [-252.9, 250.3], [-255.8, 248.1], [-259.5, 247.9], [-262.6, 249.7], [-264.3, 252.9], [-264.5, 255.9], [-265.5, 255.8]], "eaves": 11, "rise": 4, "inset": 6.5},
