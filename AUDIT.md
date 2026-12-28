@@ -2,6 +2,18 @@
 
 27 December 2026. Every check compares the 3D model with the 2026 aerial photo (20 cm) and the map data. Rerun with `python3 wide/audit.py`. Entrances and the edge were reworked after this audit (version 0.4); README.md has the current numbers.
 
+## Building check, 28 December 2026
+
+Every number on KIT's public site plan of Campus Süd (September 2025) was compared with the app, OpenStreetMap and the aerial photo, and every building was looked at in 3D from its sign.
+
+- 23 numbered buildings were missing in search, because the map holds them as parts of other buildings. They are in `data/buildings.json`, together with the AStA container and 10 corrected names, signs or outlines, each with its reason.
+- All buildings drawn stand where the aerial photo shows them. The Multifunktionshalle on the sports ground was missing and is drawn now; its height (8 m) is an estimate.
+- All lecture halls of the official index are found by their official name. The index prints the Audimax as 30.90; its map and OpenStreetMap say 30.95, which the app uses.
+- Not included on purpose: 30.29 (torn down), addresses in the city that belong to KIT (05.21, 08.03 and others), 07.30 and 07.31 (east of the map), sheds 40.43 B and C.
+- Cannot be settled from open data: where 30.80 and 01.70 are exactly, how far 50.12 and 50.27 reach, and the 75 doors not known yet.
+
+## First audit
+
 ## Result in one table
 
 | Check | Result | What was done |

@@ -75,6 +75,11 @@ for i, names in (halls or {}).get('halls', {}).items():
     elif not isinstance(names, list) or not all(isinstance(n, str) and n.strip() for n in names):
         errors.append(f'site/data/halls.json, {i}: must be a list of names')
 
+fixes = load('data/buildings.json')
+for i, b in (fixes or {}).get('add', {}).items():
+    if i not in dest or dest[i]['n'] != (b.get('name') or 'Building ' + i):
+        errors.append(f'data/buildings.json, {i}: not in nav.json yet: run python3 tools/buildings.py, then wide/ground.py and tools/sizes.py')
+
 if area['edges'] != len(base64.b64decode(nav['edges'])) // 4:
     errors.append('area.json does not belong to this nav.json: run python3 wide/ground.py')
 

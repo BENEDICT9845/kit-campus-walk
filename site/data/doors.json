@@ -22,12 +22,40 @@
    "note": "The aerial photo shows a gravel drive leading into the inner corner of the building.",
    "by": "read from the 2026 aerial photo and the map, not checked on site"
   },
+  "10.22": {
+   "lat": 49.0093797,
+   "lon": 8.41409,
+   "kind": "likely",
+   "note": "An entrance with a ramp is mapped here, between 10.22 and 10.23.",
+   "by": "OpenStreetMap entrance, December 2026"
+  },
   "10.62": {
    "lat": 49.0104955,
    "lon": 8.4174015,
    "kind": "likely",
    "note": "The aerial photo shows a small porch on the south side.",
    "by": "read from the 2026 aerial photo and the map, not checked on site"
+  },
+  "10.82": {
+   "lat": 49.0105745,
+   "lon": 8.4152919,
+   "kind": "near",
+   "note": "The door is not known. The route ends at the side of the building closest to a path.",
+   "by": "read from the map, not checked on site"
+  },
+  "10.86": {
+   "lat": 49.0100874,
+   "lon": 8.4161922,
+   "kind": "near",
+   "note": "The door is not known. The route ends at the side of the building closest to a path.",
+   "by": "read from the map, not checked on site"
+  },
+  "10.87": {
+   "lat": 49.0102117,
+   "lon": 8.4169749,
+   "kind": "near",
+   "note": "The door is not known. The route ends at the side of the building closest to a path.",
+   "by": "read from the map, not checked on site"
   },
   "11.29": {
    "lat": 49.0105125,
@@ -57,6 +85,41 @@
    "note": "A covered walkway meets the building here.",
    "by": "read from the 2026 aerial photo and the map, not checked on site"
   },
+  "20.20": {
+   "lat": 49.0122741,
+   "lon": 8.4082053,
+   "kind": "confirmed",
+   "note": "An entrance is mapped here in OpenStreetMap.",
+   "by": "OpenStreetMap entrance, December 2026"
+  },
+  "20.21": {
+   "lat": 49.0119473,
+   "lon": 8.4082325,
+   "kind": "confirmed",
+   "note": "An entrance is mapped here in OpenStreetMap.",
+   "by": "OpenStreetMap entrance, December 2026"
+  },
+  "20.51": {
+   "lat": 49.0124078,
+   "lon": 8.4091035,
+   "kind": "confirmed",
+   "note": "An entrance is mapped here in OpenStreetMap.",
+   "by": "OpenStreetMap entrance, December 2026"
+  },
+  "20.53": {
+   "lat": 49.0120867,
+   "lon": 8.4094809,
+   "kind": "confirmed",
+   "note": "An entrance is mapped here in OpenStreetMap.",
+   "by": "OpenStreetMap entrance, December 2026"
+  },
+  "20.54": {
+   "lat": 49.0119403,
+   "lon": 8.4093438,
+   "kind": "confirmed",
+   "note": "An entrance is mapped here in OpenStreetMap.",
+   "by": "OpenStreetMap entrance, December 2026"
+  },
   "30.12": {
    "lat": 49.0131107,
    "lon": 8.4091011,
@@ -78,6 +141,27 @@
    "note": "A mapped path ends at this side.",
    "by": "read from the 2026 aerial photo and the map, not checked on site"
   },
+  "30.46": {
+   "lat": 49.0117732,
+   "lon": 8.4135831,
+   "kind": "near",
+   "note": "The door is not known. The route ends at the side of the building closest to a path.",
+   "by": "read from the map, not checked on site"
+  },
+  "30.79": {
+   "lat": 49.0133793,
+   "lon": 8.4169793,
+   "kind": "near",
+   "note": "The door is not known. The route ends at the side of the building closest to a path.",
+   "by": "read from the map, not checked on site"
+  },
+  "30.82": {
+   "lat": 49.0111577,
+   "lon": 8.4151766,
+   "kind": "near",
+   "note": "The door is not known. The route ends at the side of the building closest to a path.",
+   "by": "read from the map, not checked on site"
+  },
   "30.95": {
    "lat": 49.0125039,
    "lon": 8.415754,
@@ -98,6 +182,34 @@
    "kind": "likely",
    "note": "A mapped path ends at this side.",
    "by": "read from the 2026 aerial photo and the map, not checked on site"
+  },
+  "40.21": {
+   "lat": 49.0141034,
+   "lon": 8.4154642,
+   "kind": "near",
+   "note": "The door is not known. The route ends at the side of the building closest to a path.",
+   "by": "read from the map, not checked on site"
+  },
+  "40.22": {
+   "lat": 49.0139889,
+   "lon": 8.4162381,
+   "kind": "confirmed",
+   "note": "An entrance is mapped here in OpenStreetMap.",
+   "by": "OpenStreetMap entrance, December 2026"
+  },
+  "40.24": {
+   "lat": 49.0142505,
+   "lon": 8.4163441,
+   "kind": "near",
+   "note": "The door is not known. The route ends at the side of the building closest to a path.",
+   "by": "read from the map, not checked on site"
+  },
+  "40.25": {
+   "lat": 49.0147334,
+   "lon": 8.4161861,
+   "kind": "near",
+   "note": "The door is not known. The route ends at the side of the building closest to a path.",
+   "by": "read from the map, not checked on site"
   },
   "50.28": {
    "lat": 49.0104679,

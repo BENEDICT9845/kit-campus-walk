@@ -144,13 +144,13 @@ export function createNav(data, area) {
 
   // search: every word must appear in the destination's search text; numbers match with or without the dot
   const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
-  const index = data.dest.map((d) => norm(d.q + ' ' + d.n));
+  const index = data.dest.map((d) => ' ' + norm(d.q + ' ' + d.n) + ' ');
   function search(q, limit = 40) {
-    const words = norm(q).split(/[\s,]+/).filter(Boolean); const out = [];
+    const words = norm(q).split(/[\s,]+/).filter(Boolean), phrase = words.join(' '); const out = [];     // the words side by side, as in "Hörsaal 101", come first
     data.dest.forEach((d, i) => {
       let score = 0;
       for (const w of words) { const p = index[i].indexOf(w); if (p < 0) { score = -1; break; } score += (d.id.startsWith(w) || norm(d.n).startsWith(w)) ? 3 : 1; }
-      if (score >= 0) out.push([score, d]);
+      if (score >= 0) out.push([score + (index[i].includes(' ' + phrase + ' ') ? 4 : 0), d]);
     });
     out.sort((a, b) => b[0] - a[0] || (a[1].id < b[1].id ? -1 : 1));
     return out.slice(0, limit).map((o) => o[1]);

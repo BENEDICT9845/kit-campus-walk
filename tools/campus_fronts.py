@@ -69,7 +69,7 @@ for k, b in SPEC['buildings'].items():
     code[k] = rows.index(r)
 assert len(rows) <= 96, 'the style code has room for 96 different fronts'
 plan = {k: HOUSES[k] if k in HOUSES else Polygon(SPEC['buildings'][k].get('outline', ())) for k in code}
-missing = [k for k in HOUSES if k not in code and k != 'KOM']
+missing = [k for k in HOUSES if k not in code and k not in SPEC['keep']['covered'] and k != 'KOM']     # covered: another entry's outline holds the building
 print('fronts', len(rows), '| buildings with a source', sum('source' in SPEC['buildings'][k] for k in code), '| without an entry', missing)
 
 

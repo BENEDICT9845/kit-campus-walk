@@ -26,12 +26,12 @@ Unofficial student project. Not affiliated with KIT. No KIT logo is used.
 
 | Part | State |
 |---|---|
-| Buildings with a number | 142, all reachable by a route |
-| Entrances | 57 known, 27 likely (from the aerial photo or a path that ends there), 58 not known yet (the route ends at a good spot next to the building) |
-| Routes | 3,408 routes from 24 buildings to all 142 are tested; none enters a building |
+| Buildings with a number | 165, all reachable by a route, plus the AStA container. Compared with KIT's public site plan (September 2025), OpenStreetMap and the aerial photo |
+| Entrances | 63 known, 28 likely (from the aerial photo or a path that ends there), 75 not known yet (the route ends at a good spot next to the building) |
+| Routes | 4,648 routes from 28 buildings to all others are tested; none enters a building |
 | Walkable ground | 62 hectares inside the campus outline |
 | Detailed 3D | InformatiKOM forecourt; the route InformatiKOM → Audimax in simpler detail |
-| Building fronts | 102 of the 142 numbered buildings follow open photos or map entries (colours, storeys, kind of windows). 38 have no open source yet and stay plain on purpose: here your photos help most |
+| Building fronts | 111 of the 165 numbered buildings follow open photos or map entries (colours, storeys, kind of windows). 48 have no open source yet and stay plain on purpose: here your photos help most |
 | Surroundings | About 600 houses beyond the campus edge with real heights and roofs, streets, woods and the palace |
 | Campus elements | 565 lamps, 126 benches, 98 bins, 77 bike stands with about 900 parked bikes, picnic tables and flag poles, each where OpenStreetMap has it |
 | Edges | Both junctions on the Adenauerring checked against open street photos (footbridge, Durlacher Tor) |
@@ -53,6 +53,7 @@ site/                 everything that is served (static files, no build step)
   places/campus       whole-campus data (nav.json, area.json, campus.bin, wide.webp, mask.webp) and campus elements (props.js)
   vendor/             three.js, served from here so nothing is loaded from other sites
 data/                 small files used when the 3D data is rebuilt
+  buildings.json         numbered buildings the map data misses, and corrected names and outlines
   building_styles.json   look of single landmark buildings
   campus_fronts.json     walls, windows and roof of each numbered building, with its source. Easy to edit
   centre.json            trees and low walls in the middle of the campus, corrected by eye from the aerial photo
@@ -81,7 +82,7 @@ Everything else is only needed when buildings or paths change. Needs Python 3 an
 
 1. `python3 wide/fetch.py aerial osm`: aerial photo and map data for the campus
 2. `python3 wide/lod.py path/to/archive.zip`: buildings from the city's 3D model (download the CityJSON archive first, see DATA.md)
-3. `python3 wide/nav.py`: paths, destinations, doors → `site/places/campus/nav.json`
+3. `python3 wide/nav.py`: paths, destinations, doors → `site/places/campus/nav.json`. Then `python3 tools/buildings.py`: adds the buildings and names of `data/buildings.json`. If only that file changed, this and steps 7 to 10 are enough
 4. `python3 route/prep.py` then `python3 tools/build_core.py`: detailed core area
 5. `python3 wide/world.py`: the rest of the campus. It ends by running `wide/props.py`, which adds lamps, benches and bike stands from the map
 6. `python3 around/fetch.py path/to/archive.zip`, then `python3 around/build.py`: houses, streets and woods beyond the campus edge. Run it after step 5, because it takes the houses outside the edge out of `campus.bin`. `python3 around/fronts.py` reads wall colours from new street photos

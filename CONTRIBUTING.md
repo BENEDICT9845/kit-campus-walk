@@ -55,7 +55,7 @@ Nothing can break: your change goes live only after it was checked.
 
 - `lat`, `lon`: the spot where you stand in front of the door, about 3 m outside. On openstreetmap.org, right-click the spot and choose "Show address" to get both numbers.
 - `kind`: `confirmed` if you were there or it is mapped, `likely` if you have a good reason, `near` if the door is unknown and this is a good place to stop.
-- Today 57 of 142 buildings are confirmed, 27 are likely and 58 are near.
+- Today 63 of 166 places are confirmed, 28 are likely and 75 are near.
 
 Even better: also add the entrance to OpenStreetMap (`entrance=main` on the building outline). Then everyone benefits.
 
@@ -66,6 +66,10 @@ Copy one of the blocks, give it a new `id` and change hair, clothes and colours.
 ### A lecture hall: `site/data/halls.json`
 
 Building number, then the names students actually use. They become search words.
+
+### A missing building or a wrong name: `data/buildings.json`
+
+Number, name, search words and outline of buildings that OpenStreetMap does not list with a number of their own, and corrections with the reason for each. Then run `python3 tools/buildings.py && python3 tools/campus_fronts.py && python3 tools/centre.py && python3 wide/ground.py && python3 tools/sizes.py`. If you would rather not, open an issue; that helps just as much.
 
 A check runs on every pull request and tells you if a comma is missing or a point lies inside a building or outside the campus.
 

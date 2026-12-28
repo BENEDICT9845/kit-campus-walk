@@ -1,25 +1,26 @@
 {
- "_about": "Lecture halls and other well-known rooms per building number. Source: lecture hall index of KIT's public site plan (Lageplan Campus Süd). Add or correct entries freely; they become search words for the building.",
+ "_about": "Lecture halls and other well-known rooms per building number. Source: lecture hall index and labels of KIT's public site plan (Lageplan Campus Süd, September 2025). Add or correct entries freely; they become search words for the building.",
  "halls": {
-  "30.95": [
-   "Audimax",
-   "Hörsaal am Forum"
+  "01.12": [
+   "Studierendenwerk"
   ],
-  "30.21": [
-   "Christian-Gerthsen-Hörsaal"
+  "10.11": [
+   "Heinrich-Hertz-Hörsaal"
+  ],
+  "10.12": [
+   "Studierendenservice"
   ],
   "10.21": [
    "Carl-Benz-Hörsaal",
    "Gottlieb-Daimler-Hörsaal"
   ],
-  "10.11": [
-   "Heinrich-Hertz-Hörsaal"
-  ],
   "10.50": [
    "Bauingenieure Großer Hörsaal",
    "Bauingenieure Kleiner Hörsaal",
    "Hörsaal 101",
-   "Hörsaal 102"
+   "Hörsaal 102",
+   "Großer Hörsaal Bauingenieure",
+   "Kleiner Hörsaal Bauingenieure"
   ],
   "10.81": [
    "Friedrich-Engesser-Hörsaal",
@@ -38,18 +39,34 @@
    "Engelbert-Arnold-Hörsaal",
    "Kleiner Hörsaal Elektrotechnik"
   ],
+  "11.30": [
+   "Präsidium",
+   "Studienberatung"
+  ],
   "11.40": [
-   "Tulla-Hörsaal"
+   "Tulla-Hörsaal",
+   "Johann-Gottfried-Tulla-Hörsaal"
   ],
   "20.40": [
    "Egon-Eiermann-Hörsaal",
    "Fritz-Haller-Hörsaal",
    "Architektur Hörsaal 9",
    "HS 37",
-   "Neuer Hörsaal Architektur"
+   "Neuer Hörsaal Architektur",
+   "Architektur HS Nr. 9"
   ],
   "30.10": [
-   "Nachrichtentechnik-Hörsaal NTI"
+   "Nachrichtentechnik-Hörsaal NTI",
+   "Nachrichtentechnik-Hörsaal"
+  ],
+  "30.21": [
+   "Christian-Gerthsen-Hörsaal"
+  ],
+  "30.22": [
+   "Wolfgang-Gaede-Hörsaal",
+   "Otto-Lehmann-Hörsaal",
+   "Physik-Hörsaal Nr. 3",
+   "Physik-Hörsaal Nr. 4"
   ],
   "30.33": [
    "Messtechnik-Hörsaal MTI"
@@ -63,7 +80,15 @@
   "30.41": [
    "Chemie-Hörsaal 1",
    "Chemie-Hörsaal 2",
-   "Chemie-Hörsaal 3"
+   "Chemie-Hörsaal 3",
+   "Chemie-Hörsaal Nr. 1",
+   "Chemie-Hörsaal Nr. 2",
+   "Chemie-Hörsaal Nr. 3",
+   "Rudolf-Criegee-Hörsaal"
+  ],
+  "30.43": [
+   "Zoologisches Institut (Zoologie)",
+   "Botanisches Institut (Botanik, JKIP)"
   ],
   "30.45": [
    "Anorganische Chemie AOC"
@@ -71,19 +96,37 @@
   "30.46": [
    "Neuer Hörsaal Chemie"
   ],
+  "30.81": [
+   "Studentenzentrum",
+   "AKK"
+  ],
+  "30.95": [
+   "Audimax",
+   "Hörsaal am Forum"
+  ],
+  "40.32": [
+   "Rudolf-Plank-Hörsaal"
+  ],
   "40.40": [
-   "Hörsaal Sport"
+   "Hörsaal Sport",
+   "Sport-Hörsaal"
   ],
   "40.50": [
    "Engler-Bunte-Hörsaal"
   ],
-  "50.35": [
-   "Hörsaal am Fasanengarten",
-   "HSaF"
+  "50.26": [
+   "KinderUniversum"
+  ],
+  "50.31": [
+   "Bauingenieure-Hörsaal"
   ],
   "50.34": [
    "Informatik-Hörsaal",
    "Informatikgebäude"
+  ],
+  "50.35": [
+   "Hörsaal am Fasanengarten",
+   "HSaF"
   ]
  }
 }

@@ -21,9 +21,9 @@ import { grassCards } from './plants.js';
 
 export const info = {
   title: 'KIT Campus Süd',
-  files: { data: ['places/informatikom/data.json', 249171], far: ['places/informatikom/far.webp', 410042], nav: ['places/campus/nav.json', 77522], area: ['places/campus/area.json', 61742],
-    bin: ['places/campus/campus.bin', 795682, ['places/campus/campus.binz', 306594]], wide: ['places/campus/wide.webp', 312412], mask: ['places/campus/mask.webp', 112074],
-    around: ['places/campus/around.bin', 741808, ['places/campus/around.binz', 255691]], aroundPhoto: ['places/campus/around.webp', 111834] },
+  files: { data: ['places/informatikom/data.json', 249171], far: ['places/informatikom/far.webp', 410042], nav: ['places/campus/nav.json', 83768], area: ['places/campus/area.json', 61921],
+    bin: ['places/campus/campus.bin', 796074, ['places/campus/campus.binz', 306848]], wide: ['places/campus/wide.webp', 312412], mask: ['places/campus/mask.webp', 112074],
+    around: ['places/campus/around.bin', 741896, ['places/campus/around.binz', 255620]], aroundPhoto: ['places/campus/around.webp', 111834] },
   // start: where the reference photo "A" was taken, looking at the entrance
   start: { x: 137, z: 100, bearing: 22 * Math.PI / 180, pitch: 0.09 },
   eye: 1.65,
@@ -103,7 +103,7 @@ export async function build(ctx, step) {
   const nav = createNav(navData, area); life.roam(nav);
   const guide = createGuide(U); scene.add(guide.group);
   scene.add(edgeMarks(area.outline.map(v => v / 10), area.exits.map(e => [e[0] / 10, e[1] / 10, e[2], e[3]]), U));
-  const labels = navData.dest.map(d => ({ n: d.n, r: /^Building /.test(d.n) ? '' : (d.id === 'KOM' ? 'Adenauerring 12' : 'Building ' + d.id), x: d.x, z: d.z, h: d.id === 'KOM' ? 27 : d.h, w: d.w, p: d.p }));
+  const labels = navData.dest.map(d => ({ n: d.n, r: /^Building /.test(d.n) ? '' : (d.no ? 'Building ' + d.no : d.s), x: d.x, z: d.z, h: d.id === 'KOM' ? 27 : d.h, w: d.w, p: d.p }));
   // a sign with number and name at every building: at the mapped door, otherwise where the route to the building ends
   const signs = createSigns(navData.dest.map(d => {
     const n = nav.nodePos(d.node); let e = d.e;
@@ -111,7 +111,7 @@ export async function build(ctx, step) {
     if (!e) e = [d.x, d.z];
     let dx = n.x - e[0], dz = n.z - e[1], l = Math.hypot(dx, dz); if (l < 0.5) { dx = e[0] - d.x; dz = e[1] - d.z; l = Math.hypot(dx, dz) || 1; }
     const plain = /^Building /.test(d.n);
-    return { id: d.id, num: d.id === 'KOM' ? '' : d.id, name: plain ? '' : d.n, x: e[0] + dx / l * 1.1, z: e[1] + dz / l * 1.1 };
+    return { id: d.id, num: d.no, name: plain ? '' : d.n, x: e[0] + dx / l * 1.1, z: e[1] + dz / l * 1.1 };
   }), U, aniso);
   scene.add(signs.mesh);
   const detail = [kom.group, fur.group];

@@ -39,7 +39,8 @@ vec3 glassCol(vec3 N,vec2 id){
 void main(){
   vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
   float own=step(63.5,vS.x),roof=own>0.5?step(159.5,vS.x):step(31.5,vS.x),k=own>0.5?vS.x-64.-96.*roof:vS.x-32.*roof,H=vS.y*0.25;
-  float u=vU.x,W=vU.y,v=vP.y;vec2 st=vec2(u,v);
+  // the small additions to W here and to the storeys below: a wall exactly between two numbers of windows would flicker
+  float u=vU.x,W=vU.y+0.0023,v=vP.y;vec2 st=vec2(u,v);
   vec4 n1=texture2D(uNoise,st*0.37),n2=texture2D(uNoise,st*0.045+0.3);
   vec3 base=vec3(0.62,0.60,0.56);float w=0.;vec2 cell=vec2(3.,3.5);float sh=shadow(vP,N);
   if(roof>0.5){
@@ -67,7 +68,7 @@ void main(){
     float mt=floor(A.a*255.+0.5),fl=floor(B.a*255.+0.5),gk=floor(C.a*255.+0.5),pl=D.z*0.05,gh=E.x*0.05,ar=floor(E.y+0.5),mu=floor(E.w+0.5);
     float shut=mod(fl,2.),cour=mod(floor(fl/2.),2.),corn=mod(floor(fl/4.),2.),dark=mod(floor(fl/8.),2.),strip=mod(floor(fl/16.),2.),pil=mod(floor(fl/32.),2.),blank=step(W,Z.a*63.75);
     vec3 trim=lin(B.rgb),low=lin(C.rgb);base=lin(mix(A.rgb,Z.rgb,blank));
-    float y0=gk==1.||gk==3.?gh:pl,yr=H-y0-D.w*0.05,n=max(1.,floor(yr/max(D.y*0.025,1.)+0.5)),nx=max(1.,floor((W-0.6)/(D.x*0.05)+0.5));
+    float y0=gk==1.||gk==3.?gh:pl,yr=H-y0-D.w*0.05,n=max(1.,floor(yr/max(D.y*0.025,1.)+0.5013)),nx=max(1.,floor((W-0.6)/(D.x*0.05)+0.5));
     cell=vec2(max(W-0.6,0.5)/nx,max(yr,1.5)/n);
     vec2 q=vec2((u-0.3)/cell.x,(v-y0)/cell.y),f=fract(q);float fx=fwidth(q.x),fy=fwidth(q.y),fine=1.-smoothstep(0.05,0.2,fx),row=floor(q.y),px=fwidth(u)+0.0005,py=fwidth(v)+0.0005;
     float on=step(0.,q.x)*step(q.x,nx)*step(0.,q.y)*step(q.y,n)*(1.-blank)*step(1.6,yr);
@@ -103,7 +104,7 @@ void main(){
   }
   else if(vF.a>0.002){                       // house on or beyond the campus edge: real wall colour, windows by kind (around/build.py)
     float c=floor(vF.a*255.+0.5),shop=step(7.5,c),t=c-8.*shop,g0=shop>0.5?3.9:(t<1.5?1.2:0.5);base=lin(vF.rgb);vec3 pale=mix(base,vec3(0.74,0.72,0.67),0.55);
-    float fl=t<1.5?3.75:(t<2.5?3.0:3.5),n=max(1.,floor((H-g0-0.5)/fl+0.5));cell=vec2(t<1.5?2.5:(t<2.5?2.9:1.8),max(2.4,(H-g0-0.4)/n));
+    float fl=t<1.5?3.75:(t<2.5?3.0:3.5),n=max(1.,floor((H-g0-0.5)/fl+0.5013));cell=vec2(t<1.5?2.5:(t<2.5?2.9:1.8),max(2.4,(H-g0-0.4)/n));
     vec2 g=vec2(u+0.3,v-g0),q=g/cell,f=fract(q);float fx=fwidth(q.x),fy=fwidth(q.y),fine=1.-smoothstep(0.05,0.22,fx),on=step(g0,v)*step(v,H-0.35);
     if(t<1.5){                          // old town house: stone surrounds, cornices, plinth
       w=on*bw(f.x,0.30,0.70,fx)*bw(f.y,0.20,0.76,fy);float fr=on*bw(f.x,0.23,0.77,fx)*bw(f.y,0.13,0.84,fy)*(1.-w);base=mix(base,pale,fr*0.85);

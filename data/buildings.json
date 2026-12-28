@@ -1,0 +1,41 @@
+{
+ "_about": "Numbered buildings that the map data gives no number of its own, and corrections to names and outlines. Applied by python3 tools/buildings.py after wide/nav.py. Outlines: [x, z] in metres (east, south of the origin), from OpenStreetMap; numbers and which part they belong to: KIT's public site plan (as of September 2025), used to check facts. 'name': '' means no name, only the number. 'search': more words that find it. 'shown': the number on the sign if it is not the key.",
+ "add": {
+  "10.22": {"name": "Lern- und Anwendungszentrum Mechatronik", "search": "laz lern- und anwendungszentrum mechatronik learning and application center", "outline": [[-231.9, 274.2], [-232.6, 286.4], [-176.1, 290.6], [-175.2, 278.4], [-172.7, 278.6], [-172.4, 275.2], [-175.0, 275.0], [-174.0, 255.7], [-197.0, 254.2], [-198.3, 273.6], [-203.5, 273.3], [-203.7, 276.1]]},
+  "10.61": {"outline": [[69.7, 175.0], [71.1, 175.0], [69.9, 206.7], [67.1, 206.8], [76.1, 206.8], [77.3, 175.3], [76.1, 175.2], [76.2, 172.7], [69.8, 172.5]]},
+  "10.64": {"outline": [[67.1, 206.6], [66.7, 217.9], [75.7, 218.2], [76.1, 206.9]]},
+  "10.88": {"outline": [[1.8, 184.2], [3.0, 158.6], [-8.5, 157.9], [-10.0, 183.5]]},
+  "10.89": {"outline": [[2.5, 171.9], [15.6, 172.7], [16.4, 159.4], [3.0, 158.6], [2.3, 175.3]]},
+  "20.20": {"name": "Kollegiengebäude am Zirkel", "search": "informatikgebäude am schloss zirkel 2", "outline": [[-612.2, -89.1], [-630.1, -73.8], [-605.0, -44.7], [-587.2, -60.1]]},
+  "20.21": {"name": "Scientific Computing Center (SCC)", "search": "rechenzentrum computing centre kollegiengebäude am zirkel zirkel 2", "outline": [[-619.7, -53.9], [-632.4, -42.9], [-602.7, -8.9], [-590.0, -19.9]]},
+  "20.50": {"name": "Winkelwohnblock E2", "outline": [[-567.5, -76.5], [-573.5, -64.8], [-547.6, -51.6], [-541.6, -63.3]]},
+  "20.51": {"name": "Winkelwohnblock E4", "outline": [[-541.6, -63.3], [-547.6, -51.6], [-530.7, -43.0], [-524.7, -54.7]]},
+  "20.52": {"name": "Winkelwohnblock E6", "outline": [[-505.6, -45.0], [-524.7, -54.7], [-530.7, -43.0], [-515.2, -35.1], [-513.4, -38.6], [-509.8, -36.8]]},
+  "20.53": {"name": "Winkelwohnblock NZ3", "outline": [[-505.6, -45.0], [-509.8, -36.8], [-513.4, -38.6], [-515.2, -35.1], [-516.4, -35.8], [-523.1, -25.0], [-512.5, -18.1], [-506.9, -27.3], [-498.7, -41.4]]},
+  "20.54": {"name": "Winkelwohnblock NZ1", "outline": [[-523.1, -25.0], [-536.3, -4.6], [-525.6, 2.2], [-512.5, -18.1]]},
+  "30.62": {"outline": [[61.7, -65.3], [64.1, -67.6], [64.1, -70.9], [61.8, -73.3], [58.5, -73.4], [56.1, -71.2], [55.9, -67.9], [58.2, -65.4]]},
+  "30.79": {"name": "RoofKIT", "search": "roofkit solar decathlon", "outline": [[43.9, -162.8], [43.2, -152.3], [51.7, -151.7], [52.4, -162.2]]},
+  "40.11": {"outline": [[-119.3, -250.4], [-118.8, -257.2], [-126.7, -257.7], [-127.1, -250.9]]},
+  "40.21": {"outline": [[-62.2, -252.4], [-63.0, -239.8], [-40.4, -238.4], [-39.6, -251.0]]},
+  "40.22": {"outline": [[-4.7, -236.2], [-4.0, -248.8], [-39.6, -251.0], [-40.4, -238.4]]},
+  "40.23": {"outline": [[-4.0, -248.8], [-3.2, -261.1], [-13.0, -261.7], [-13.7, -249.4]]},
+  "40.24": {"outline": [[-3.2, -261.1], [-2.2, -276.5], [-15.7, -277.4], [-16.7, -261.9]]},
+  "40.25": {"outline": [[-13.5, -313.8], [-15.7, -277.4], [-5.2, -276.7], [-2.9, -313.2]]},
+  "40.32": {"name": "Rudolf-Plank-Hörsaal", "search": "kältetechnik", "outline": [[46.9, -281.0], [74.9, -279.1], [77.5, -320.3], [64.8, -321.1], [62.6, -286.2], [49.1, -287.0]]},
+  "50.12": {"outline": [[228.2, -131.3], [228.2, -127.2], [228.6, -127.2], [228.4, -124.2], [225.4, -124.4], [224.0, -103.0], [233.4, -102.4], [234.9, -123.7], [234.6, -123.8], [234.8, -126.8], [236.4, -126.7], [237.9, -148.6], [229.4, -149.1]]},
+  "50.27": {"outline": [[191.5, -361.3], [192.1, -356.5], [201.7, -357.7], [201.0, -362.6]]},
+  "AStA": {"name": "AStA (student union)", "shown": "", "sub": "Container at the Forum", "search": "asta studierendenvertretung student union students container forum", "outline": [[-40.3, -17.0], [-25.7, -15.9], [-25.3, -21.9], [-39.9, -23.0]]}
+ },
+ "change": {
+  "01.13": {"outline": [[-20.5, 32.5], [14.8, 34.4], [16.6, 7.0], [3.9, 6.1], [3.1, 5.2], [4.7, -24.5], [5.3, -25.4], [17.6, -25.0], [18.5, -24.1], [18.1, -18.0], [17.6, -17.3], [7.3, -17.8], [6.0, 1.8], [48.0, 4.7], [48.8, 5.6], [48.2, 14.3], [63.6, 15.3], [64.3, 16.2], [64.1, 19.4], [80.4, 20.5], [80.7, 17.0], [81.5, 16.6], [83.0, 16.6], [83.1, 15.4], [83.8, 14.8], [95.6, 15.5], [96.3, 4.9], [84.8, 4.1], [83.9, 3.0], [84.9, -9.0], [85.8, -9.5], [97.2, -8.7], [98.0, -19.5], [38.4, -23.4], [37.2, -24.3], [36.0, -23.5], [19.5, -24.6], [18.6, -25.6], [18.8, -31.0], [-18.0, -33.0]], "why": "KIT's site plan gives this number to the hall, the kitchen and both brick wings"},
+  "05.01": {"name": "", "drop": "communications engineering lab", "why": "The lab moved to building 06.45 on Campus West (its own website, read December 2026)"},
+  "07.01": {"name": "", "drop": "zoologisches institut", "why": "The institute moved to 30.43 (its own website, read December 2026)"},
+  "10.40": {"name": "Ehemaliges Botanisches Institut", "search": "durm-bau", "why": "The institute moved out in 2016; the building is being renovated until 2027 (KIT press release 080/2025)"},
+  "10.70": {"outline": [[-28.0, 238.7], [-14.3, 239.5], [-13.2, 227.4], [-6.5, 227.8], [-4.8, 229.6], [7.2, 230.3], [9.0, 228.7], [9.7, 216.9], [8.1, 215.1], [-3.9, 214.4], [-5.7, 216.0], [-6.1, 219.5], [-12.7, 219.2], [-13.0, 218.8], [-12.3, 206.8], [-26.1, 205.9]], "search": "gaber-turm", "why": "KIT's site plan draws the tower as part of 10.70"},
+  "30.36": {"outline": [[-305.3, -5.6], [-307.0, 21.0], [-289.5, 22.1], [-285.8, -33.6], [-288.8, -33.8], [-288.1, -43.8], [-308.9, -45.1], [-311.5, -6.0]], "search": "hochspannungslabor", "why": "KIT's site plan gives this number to the high-voltage hall as well"},
+  "30.46": {"name": "Neuer Hörsaal Chemie", "why": "Name in KIT's list of lecture halls"},
+  "40.40": {"name": "Sportinstitut", "search": "institut für sport und sportwissenschaft hochschulsport", "why": "The building is the sports institute; the lecture hall is one room in it"},
+  "50.36": {"name": "wbk Institut für Produktionstechnik", "why": "OpenStreetMap"},
+  "KOM": {"shown": "50.19", "sub": "Building 50.19 · Adenauerring 12", "why": "Number in KIT's site plan"}
+ }
+}

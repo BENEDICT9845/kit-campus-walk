@@ -35,7 +35,7 @@ export function applyData(nav, area, doors, halls) {
   const add = (x, z) => { xy.push(Math.round(x * 10), Math.round(z * 10)); return xy.length / 2 - 1; }, join = (a, b, c) => { E.push(a, b); C.push(c); };
   for (const l of area.links) { let a = l[0]; for (let i = 2; i < l.length; i += 2) { const n = add(l[i] / 10, l[i + 1] / 10); join(a, n, 0); a = n; } join(a, l[1], 0); }      // the ways around them
   const m0 = C.length;
-  const dest = nav.dest.map((d) => ({ ...d, door: mapped(d) })), byId = new Map(dest.map((d) => [d.id, d]));
+  const dest = nav.dest.map((d) => ({ ...d, no: d.no ?? d.id, door: mapped(d) })), byId = new Map(dest.map((d) => [d.id, d]));
   // lets the routes to building d end at (x, z), joined to the nearest path without crossing a building
   function place(d, x, z, from) {
     const free = ground.nearest(x, z, 15); if (!free) { problems.push(from + ': ' + d.id + ' is not on open ground'); return false; } [x, z] = free;

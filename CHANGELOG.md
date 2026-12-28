@@ -5,7 +5,7 @@
 - A button shows you as a walking person; the app still opens in your own eyes.
 - Smooth on phones: shadows, tree detail and the wider campus are now prepared in small pieces over many frames. Before, a long route preview redrew all shadows 144 times, each time in a single frame. Trees dissolve between detail levels instead of jumping. Shadows fade over when they are renewed.
 - Beyond the campus edge you now see where you are: 595 real houses with their heights and roofs, the palace, streets with tram tracks and kerbs, parked cars, street name signs, hedges, and the woods as woods. The mist at the edge is only knee-high.
-- The campus buildings look like themselves: red sandstone for the main building on Kaiserstraße, yellow brick, white bands, glass towers. 102 of the 142 numbered buildings follow open photos or map entries; 38 have no open source and stay plain on purpose.
+- The campus buildings look like themselves: red sandstone for the main building on Kaiserstraße, yellow brick, white bands, glass towers. 111 of the 165 numbered buildings follow open photos or map entries; 48 have no open source and stay plain on purpose.
 - The middle of the campus was compared with the aerial photo and open photos, and corrected: the Audimax (white drum, glass foyer, high canopy that you can walk under, revolving doors), the entrance of the Studentenhaus with its lettering, the ochre brick wings of the Mensa, the containers on the Forum, the sculpture "Triade".
 - Forum: the open lawn has no invented trees any more; red paving at the chemistry towers, the white stone grid at the Altes Stadion, low concrete walls, bike stands and white globe lamps are where they really are.
 - Corrected heights: the main building (3 storeys), the mechanical engineering tower (31 m instead of 5 m), the new white building next to it, and the low halls behind them.
@@ -17,6 +17,11 @@
 - A bicycle: 25 km/h, pedals, leans into turns and slows down in front of the destination. Routes by bike avoid steps where they can, and times are for riding. On a phone, pull the stick far out to run.
 - Now and then somebody who comes towards you waves. Pigeons on the ground fly off when you come close.
 - Shadows are prepared in slightly smaller pieces, so frames stay as even as before with more trees in view.
+- Every building number compared with KIT's public site plan: 23 missing buildings added (among them 20.20, 20.21 SCC, 10.22, 40.32 Rudolf-Plank-Hörsaal, 30.79 RoofKIT and the student houses 20.50 to 20.54), and the AStA container on the Forum. InformatiKOM 1 shows its number 50.19. Outdated names corrected.
+- Search finds every lecture hall by its official name, and also SCC, AStA, AKK, Studienberatung, Zoologie and Botanik.
+- Signs no longer stand on top of each other (10.70 and 10.86, 10.82 and 10.83), and more routes end right at their building.
+- The Multifunktionshalle on the sports ground is drawn.
+- Fixed: windows flickered on some walls (40.04, 40.15, 50.26 and others).
 - Fixed: `wide/ground.py` treated buildings with their own fronts as open ground when it was run again.
 - Fixed: backpacks and bodies of people passing close by were torn into spikes.
 

@@ -80,7 +80,7 @@ export function createUI({ nav, guide, signs, walker, audio, opts = {} }) {
     if (tT.textContent !== text) { tT.textContent = text; tI.innerHTML = ARROW[icon]; }
     if (tD.textContent !== sub) tD.textContent = sub;
     const eb = arrived ? 'Arrived' : fmtD(left) + ' · ' + fmtT(st.ride ? left / 3 : left); if ($('etaB').textContent !== eb) $('etaB').textContent = eb;
-    const es = dest.id === 'KOM' ? dest.n : dest.n + (/^Building /.test(dest.n) ? '' : ' · ' + dest.id); if ($('etaS').textContent !== es) $('etaS').textContent = es;
+    const es = dest.n + (/^Building /.test(dest.n) || !dest.no ? '' : ' · ' + dest.no); if ($('etaS').textContent !== es) $('etaS').textContent = es;
     if (arrived && !was) { walker.stop(); $('bPrev').textContent = 'Preview'; }
     $('etaR').hidden = arrived;
   }
@@ -131,7 +131,7 @@ export function createUI({ nav, guide, signs, walker, audio, opts = {} }) {
     if (!items.length) { const li = document.createElement('li'); li.className = 'hint'; li.textContent = 'Nothing found. Try the building number, such as 30.95, or part of the name.'; res.append(li); return; }
     for (const d of items) {
       const w = dists ? dists[d.node] : NaN;
-      res.append(row({ no: d.id === 'KOM' ? '' : d.id, n: d.n, s: [d.s.replace(/^Building [0-9.a-z]+( · )?/, ''), d.door === 'confirmed' ? '' : DOOR[d.door]].filter(Boolean).join(' · ') || DOOR.confirmed, ds: mode === 'to' && isFinite(w) ? fmtD(w) + '\n' + fmtT(w) : '' }, () => pick(d)));
+      res.append(row({ no: d.no, n: d.n, s: [d.s.replace(/^Building [0-9.a-z]+( · )?/, ''), d.door === 'confirmed' ? '' : DOOR[d.door]].filter(Boolean).join(' · ') || DOOR.confirmed, ds: mode === 'to' && isFinite(w) ? fmtD(w) + '\n' + fmtT(w) : '' }, () => pick(d)));
     }
   }
   function row(o, fn) {
@@ -210,7 +210,7 @@ export function createUI({ nav, guide, signs, walker, audio, opts = {} }) {
     }
     if (big && scale > 0.75) {
       g.font = '600 12px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(243,245,244,.9)';
-      for (const d of D) { if (d.id === 'KOM' || d.w * scale < 26) continue; const q = T(d.x, d.z); if (q[0] > -20 && q[0] < w + 20 && q[1] > -10 && q[1] < h + 10) g.fillText(d.id, q[0], q[1]); }
+      for (const d of D) { if (d.w * scale < 26) continue; const q = T(d.x, d.z); if (q[0] > -20 && q[0] < w + 20 && q[1] > -10 && q[1] < h + 10) g.fillText(d.no || d.id, q[0], q[1]); }
     }
     // the visitor
     const p = T(st.x, st.z), a = st.bearing - rot; g.save(); g.translate(p[0], p[1]); g.rotate(a);
