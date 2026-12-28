@@ -22,9 +22,10 @@ function atlas(list, aniso) {
       const px = Math.min(fit(a, 30, 700, max), fit(b || a, 30, 700, max)); g.font = font(px, 700); if (b) { g.fillText(a, x, y + CH / 2 - px * 0.56); g.fillText(b, x, y + CH / 2 + px * 0.6); } else g.fillText(a, x, y + CH / 2); return; }
     fit(L.num, 46, 700, max); g.fillText(L.num, x, y + 31);
     let a = L.name, b = ''; g.font = font(19, 600);
-    if (g.measureText(a).width > max) {               // two lines, split where the longer one is shortest
-      const w = a.split(' '), wide = (k) => Math.max(g.measureText(w.slice(0, k).join(' ')).width, g.measureText(w.slice(k).join(' ')).width);
-      let k = 1; for (let j = 2; j < w.length; j++) if (wide(j) < wide(k)) k = j; a = w.slice(0, k).join(' '); b = w.slice(k).join(' ');
+    const w = a.match(/[^ -]+[ -]*/g) || [a];            // parts that end with a space or a hyphen
+    if (g.measureText(a).width > max && w.length > 1) {  // two lines, split where the longer one is shortest
+      const two = (k) => [w.slice(0, k).join('').trim(), w.slice(k).join('').trim()], wide = (k) => Math.max(...two(k).map((t) => g.measureText(t).width));
+      let k = 1; for (let n = 2; n < w.length; n++) if (wide(n) < wide(k)) k = n; [a, b] = two(k);
     }
     if (b) { const px = Math.min(fit(a, 17, 600, max), fit(b, 17, 600, max)); g.font = font(px, 600); g.fillText(a, x, y + 62); g.fillText(b, x, y + 62 + px + 1); }
     else { fit(a, 27, 600, max); g.fillText(a, x, y + 72); }
