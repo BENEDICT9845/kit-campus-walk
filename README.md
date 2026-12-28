@@ -1,8 +1,12 @@
-# KIT Campus Süd way-finder
+# KIT Campus Süd in 3D
 
-Pick a building, see the way, and walk it in 3D before you go. Runs in a phone browser, with no app and no account.
+An open-source 3D campus map and way-finder for Campus Süd (Campus South) of the Karlsruhe Institute of Technology (KIT) in Karlsruhe, Germany. Pick a building or lecture hall, see the way, and walk or cycle it before you go. Runs in a phone browser, with no app and no account.
 
-**Try it: https://kit-walk.netlify.app**
+**Try it: https://kit-walk.netlify.app** · [Build on it](#build-on-it)
+
+[![3D view of the InformatiKOM at KIT Campus Süd with cyclists and trees](site/start/share.jpg)](https://kit-walk.netlify.app)
+
+<p lang="de">Auf Deutsch: ein inoffizieller 3D-Campusplan für den Campus Süd des KIT in Karlsruhe. Gebäude oder Hörsaal suchen, den Weg sehen und im Browser ablaufen. Der Code ist offen, Ideen und Korrekturen sind willkommen, gern auch auf Deutsch.</p>
 
 You can help without writing code: [say where a door is](https://github.com/BENEDICT9845/kit-campus-walk/issues/new?template=door.yml), [send your own photo or short video](https://github.com/BENEDICT9845/kit-campus-walk/issues/new?template=photo.yml) or [suggest a use](https://github.com/BENEDICT9845/kit-campus-walk/issues/new?template=idea.yml). [CONTRIBUTING.md](CONTRIBUTING.md) explains each step.
 
@@ -21,6 +25,23 @@ Unofficial student project. Not affiliated with KIT.
 - **Walking person or own eyes**: you see yourself as a person with the camera behind, and a button switches to your own eyes. The last steps to a door are always seen through your own eyes, so nothing hides it. You can choose between six looks; the choice stays on your device.
 - **Bicycle**: a button (or B on a keyboard) puts you on a bike, faster than running. It slows down in front of your destination.
 - **Campus life**: a few people walk and cycle around you, now and then somebody waves, and pigeons fly off when you come close.
+
+## Build on it
+
+This is meant as a foundation. Take the whole app, or only the part you need. You do not have to ask; the code is under the [MIT licence](LICENSE).
+
+| You want to … | Start here |
+|---|---|
+| link to a building from your own page | `https://kit-walk.netlify.app/#to=30.95`, or `#from=01.13&to=30.21` for a full route |
+| show the walk inside your own page | `<iframe src="https://kit-walk.netlify.app/#to=30.95" allow="geolocation" title="Way to the Audimax"></iframe>` |
+| use only the campus data | `site/places/campus/nav.json` (buildings, outlines, paths), `site/data/doors.json` (entrances with coordinates), `site/data/halls.json` (lecture halls) |
+| add a tour, a game or another feature | `site/main.js` puts everything together in about 150 lines. `ui.setDest` sets a destination, `walker` moves the visitor, `world.nav` finds routes |
+| add or improve a building | one entry in `data/campus_fronts.json`; see [CONTRIBUTING.md](CONTRIBUTING.md#code) |
+| make a 3D walk of another campus or town | `site/engine/` contains nothing about KIT. A place is a folder like `site/places/informatikom` that exports `info` and `build()`, and `site/main.js` imports it. The scripts in `wide/` turn OpenStreetMap, an aerial photo and a CityJSON city model into the files it needs; they are written for Campus Süd, so expect to change places and names in them |
+
+Three things to keep in mind: keep the credits of the data ([DATA.md](DATA.md); parts of it have a share-alike licence), take out the KIT logo and letters ([how](#licence)), and give your version its own name.
+
+Built something? [Tell us](https://github.com/BENEDICT9845/kit-campus-walk/issues/new?template=idea.yml), or send it back as a pull request so that everybody has it.
 
 ## Status (28 December 2026)
 
@@ -47,6 +68,7 @@ site/                 everything that is served (static files, no build step)
   main.js             start-up and frame loop
   ui.js               search, route card, maps, preview
   engine/             reusable parts: light and shadows, walking, trees, routing, doors, labels, signs
+  buildings/          plain list of all buildings and lecture halls, for search engines and for reading (made by tools/pages.py)
   data/               small files people can correct by hand, read by the app directly
     doors.json        where the doors are (confirmed, likely or near)
     halls.json        lecture halls per building

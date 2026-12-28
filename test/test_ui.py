@@ -43,6 +43,10 @@ async def main():
             txt=await g.inner_text('#start');assert 'Find your building' in txt and 'not affiliated with KIT' in txt and 'OpenStreetMap' in txt and ('Left thumb' in txt)==mob and ('W A S D' in txt)!=mob,txt
             assert await g.evaluate(START_FITS),'the start screen does not fit'
             await sources(g,'#bInfo')
+            if mob:
+                # the plain list for search engines: every building, and its links open the app with that building
+                n=len(json.load(open(ROOT+'/site/places/campus/nav.json'))['dest']);q=await c.new_page();await q.goto(f'http://127.0.0.1:{PORT}/buildings/');assert await q.locator('#buildings+ul li').count()==n,'run python3 tools/pages.py'
+                assert await q.get_attribute('a:has-text("Audimax")','href')=='../#to=30.95' and await q.evaluate('document.documentElement.scrollWidth<=innerWidth');await q.close()
             await g.wait_for_function("!document.getElementById('go').disabled",timeout=240000)
             await g.click('#go');await g.wait_for_timeout(2500)
             s0=await g.evaluate('__state()');r={'start':s0};assert s0['view']=='person','the app must open behind the walking person'

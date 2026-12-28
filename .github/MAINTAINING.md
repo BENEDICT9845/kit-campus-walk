@@ -14,7 +14,7 @@
 4. The source is named, and it is not Google Maps, Street View or KIT's website.
 5. Approve, then **Squash and merge**.
 
-A merge does not change the website. https://kit-walk.netlify.app is updated by hand, from `site/` and `netlify.toml`, after trying the new version on a phone. The tests have no passwords or keys, so a pull request cannot reach the website.
+A merge does not change the website. https://kit-walk.netlify.app is updated by hand, from `site/` and `netlify.toml`, after trying the new version on a phone. Run `python3 tools/pages.py` and commit the result first, so that the list of buildings and the sitemap are up to date. The tests have no passwords or keys, so a pull request cannot reach the website.
 
 ## Photos and videos in issues
 

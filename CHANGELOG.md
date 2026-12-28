@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.1 (not live yet)
+
+- Easier to find: the page title and description name Karlsruhe and 3D, and there are a sitemap and a plain list of all buildings and lecture halls at `/buildings/`, linked from the info button.
+- The README explains how to build on the project.
+
 ## 0.9 (28 December 2026)
 
 - The app opens with the camera behind you as a walking person. The button with the eye switches to your own eyes, as before for the last steps to a door.
