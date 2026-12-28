@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 0.7 (28 December 2026)
 
 - Your walking person carries a black roll-top backpack with a small KIT logo, which one line in `site/looks.js` switches off. The other people carry ordinary backpacks with zips and pockets, without any symbol.
 - Getting on and off the bicycle is a short movement instead of a sudden switch, and the bicycle keeps the direction you were moving in.
