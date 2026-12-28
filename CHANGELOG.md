@@ -1,6 +1,6 @@
 # Changelog
 
-## Not released yet
+## 0.8.1 (28 December 2026)
 
 - A short loss of connection while loading no longer stops the app: files are asked for again, and if that fails too, a button offers to try again.
 
