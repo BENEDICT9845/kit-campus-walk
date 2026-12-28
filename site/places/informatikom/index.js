@@ -21,9 +21,9 @@ import { grassCards } from './plants.js';
 
 export const info = {
   title: 'KIT Campus Süd',
-  files: { data: ['places/informatikom/data.json', 249171], far: ['places/informatikom/far.webp', 410042], nav: ['places/campus/nav.json', 83768], area: ['places/campus/area.json', 61921],
-    bin: ['places/campus/campus.bin', 796074, ['places/campus/campus.binz', 306848]], wide: ['places/campus/wide.webp', 312412], mask: ['places/campus/mask.webp', 112074],
-    around: ['places/campus/around.bin', 741896, ['places/campus/around.binz', 255620]], aroundPhoto: ['places/campus/around.webp', 111834] },
+  files: { data: ['places/informatikom/data.json', 249171], far: ['places/informatikom/far.webp', 410042], nav: ['places/campus/nav.json', 85592], area: ['places/campus/area.json', 61633],
+    bin: ['places/campus/campus.bin', 796074, ['places/campus/campus.binz', 306856]], wide: ['places/campus/wide.webp', 312412], mask: ['places/campus/mask.webp', 112074],
+    around: ['places/campus/around.bin', 741896, ['places/campus/around.binz', 255614]], aroundPhoto: ['places/campus/around.webp', 111834] },
   // start: where the reference photo "A" was taken, looking at the entrance
   start: { x: 137, z: 100, bearing: 22 * Math.PI / 180, pitch: 0.09 },
   eye: 1.65,
