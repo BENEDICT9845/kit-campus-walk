@@ -21,7 +21,8 @@ def serve():
 async def open_page(pw,w,h,mobile=False,dpr=1,debug=True,log=None,timeout=240000):
     b=await pw.chromium.launch(executable_path=os.environ.get('CHROME') or None,args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     c=await b.new_context(viewport={'width':w,'height':h},has_touch=mobile,is_mobile=mobile,device_scale_factor=dpr)
-    g=await c.new_page();log=log if log is not None else []
+    g=await c.new_page();g.set_default_timeout(180000);log=log if log is not None else []
+    # the 3 minutes above: a computer without a graphics card can need more than the usual 30 s for one picture
     g.on('console',lambda m:log.append((m.type,m.text[:400])) if m.type in('error','warning') and 'GPU stall' not in m.text and 'GL Driver Message' not in m.text else None)
     g.on('pageerror',lambda e:log.append(('pageerror',str(e)[:600])))
     await g.goto(f'http://127.0.0.1:{PORT}/index.html'+('#debug' if debug else ''))
