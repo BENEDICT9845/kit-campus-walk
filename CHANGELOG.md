@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9 (not live yet)
+## 0.9 (28 December 2026)
 
 - The app opens with the camera behind you as a walking person. The button with the eye switches to your own eyes, as before for the last steps to a door.
 
